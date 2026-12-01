@@ -96,7 +96,13 @@ export function BancoVibracao({
       setMaquina(undefined)
       return b
     } catch (e) {
-      setErro(`Não consegui ler o banco: ${e instanceof Error ? e.message : String(e)}`)
+      const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e)
+      // arquivo "só online" do OneDrive com o OneDrive fechado: o Windows não consegue baixar e o navegador não lê
+      setErro(
+        /NotReadable|could not be read|nuvem|cloud|NotFound/i.test(msg) && !caminho.startsWith('arquivo:')
+          ? 'Não consegui ler o banco: o arquivo está só na nuvem e o OneDrive não está aberto neste computador. Abra o OneDrive (ele baixa o banco ao abrir) ou baixe o .mdb do SharePoint e use "Abrir arquivo .mdb".'
+          : `Não consegui ler o banco: ${e instanceof Error ? e.message : String(e)}`,
+      )
     } finally {
       setAbrindo('')
     }

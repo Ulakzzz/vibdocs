@@ -81,6 +81,8 @@ export function decodificarCurva(b: Uint8Array): { passo: number; valores: numbe
   if (b.length < 20) return undefined
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength)
   const n = dv.getInt32(0, true)
+  // cabeçalho de curva: n > 0 e int32 zero em seguida; outros blobs (ex.: 40 bytes = 10 valores, vetores/fases) não são curvas
+  if (n <= 0 || dv.getInt32(4, true) !== 0) return undefined
   const passo = dv.getFloat32(8, true)
   const escala = dv.getFloat32(12, true)
   const max = Math.min(n, (b.length - 16) >> 1)
