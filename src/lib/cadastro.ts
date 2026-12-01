@@ -10,6 +10,10 @@ export interface ItemCadastro {
   localizacao?: string // local de instalação/área no laudo
   foto?: string // id da imagem
   fotoNome?: string
+  /** Nota do equipamento (uso interno): falha recorrente, cuidados… quem fizer o próximo relatório vê. */
+  nota?: string
+  notaAutor?: string
+  notaData?: string // AAAA-MM-DD
 }
 export type Cadastro = Record<string, ItemCadastro>
 
@@ -51,4 +55,13 @@ export async function garantirFoto(raiz: FileSystemDirectoryHandle | undefined, 
   } catch {
     return undefined
   }
+}
+
+/** Grava a nota do equipamento (vazia apaga), com quem e quando editou. */
+export async function salvarNota(tag: string, nota: string, autor: string) {
+  const it = { ...(cadastroAtual()[tag] ?? {}) }
+  const texto = nota.trim()
+  if (texto) Object.assign(it, { nota: texto, notaAutor: autor || undefined, notaData: new Date().toISOString().slice(0, 10) })
+  else for (const k of ['nota', 'notaAutor', 'notaData'] as const) delete it[k]
+  await salvarItem(undefined, tag, Object.keys(it).length ? it : null)
 }

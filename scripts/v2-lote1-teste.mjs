@@ -57,6 +57,19 @@ if (process.argv.includes('--ordem')) {
   confere(await pg.locator('.gut-balao:visible').count() > 0, 'balão com o critério ao passar o mouse')
 }
 
+// --- nota do equipamento (tarefa 4) ---
+const NOTA = 'A base costuma trincar (nota de teste).'
+await pg.getByRole('button', { name: '+ Adicionar nota do equipamento' }).first().click()
+await pg.locator('.nota-equip textarea').fill(NOTA)
+await pg.getByRole('button', { name: 'Salvar nota' }).click()
+await pg.locator('[data-nota-equip]').first().waitFor()
+await pg.reload()
+await pg.waitForSelector('.so-impressao .pagina', { state: 'attached', timeout: 20000 })
+await pg.getByRole('tab', { name: /^Anomalias/ }).click()
+await pg.locator('[data-nota-equip]').first().waitFor({ timeout: 10000 }).catch(() => {})
+confere((await pg.locator('[data-nota-equip]').first().innerText().catch(() => '')).includes(NOTA), 'nota continua depois de recarregar')
+confere(!(await pg.locator('.so-impressao').innerText()).includes(NOTA), 'nota não sai no relatório')
+
 confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
 await nav.close()
 process.exit(falhas ? 1 : 0)

@@ -3041,3 +3041,39 @@ fieldset.somente-leitura {
   font-weight: 600;
   background: var(--t-hover);
 }
+
+/* ---------- Nota do equipamento (uso interno) ---------- */
+.nota-equip {
+  border-left: 4px solid var(--color-sinal);
+  border-radius: 10px;
+  background: var(--color-sinal-claro);
+  padding: 0.6rem 0.8rem;
+}
+.nota-equip-rot {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nota-equip-add {
+  align-self: flex-start;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-decoration-color: var(--color-sinal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.nota-equip-icone {
+  margin-left: 0.4rem;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--color-sinal);
+  color: #000;
+  font-size: 0.7rem;
+  cursor: help;
+}

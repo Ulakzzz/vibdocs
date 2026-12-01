@@ -2,7 +2,7 @@
 // Só o administrador altera (o editor pode mudar os textos do relatório); os demais só consultam.
 import { useEffect, useState } from 'react'
 import { salvarConfig, useConfig } from '../lib/config'
-import { salvarFoto, salvarItem, type Cadastro } from '../lib/cadastro'
+import { salvarFoto, salvarItem, salvarNota, type Cadastro } from '../lib/cadastro'
 import type { LinhaControle } from '../lib/controle'
 import { lerPlanilhaGut, type CriteriosGut } from '../lib/gutCriterios'
 import { urlImagem } from '../lib/imagens'
@@ -20,11 +20,14 @@ export function Cadastros({
   raiz,
   linhas,
   emailUsuario = '',
+  autor = '',
 }: {
   papel: string
   raiz?: FileSystemDirectoryHandle
   linhas: LinhaControle[]
   emailUsuario?: string
+  /** quem está editando (assina a nota do equipamento) */
+  autor?: string
 }) {
   const [aba, setAba] = useState<Aba>('gut')
   const admin = papel === 'admin'
@@ -58,7 +61,7 @@ export function Cadastros({
         {aba === 'textos' && <TabTextos pode={admin} />}
         {aba === 'status' && <TabStatus pode={admin} />}
         {aba === 'relatorio' && <TabRelatorio pode={editor} />}
-        {aba === 'equipamentos' && <TabEquipamentos pode={admin} raiz={raiz} linhas={linhas} />}
+        {aba === 'equipamentos' && <TabEquipamentos pode={admin} raiz={raiz} linhas={linhas} autor={autor} />}
         {aba === 'avisos' && <TabAvisos pode={admin} emailUsuario={emailUsuario} />}
       </div>
     </div>
@@ -348,7 +351,7 @@ function Foto({ id }: { id?: string }) {
   }, [id])
   return u ? <img src={u} alt="" className="h-14 w-20 rounded-md object-cover" /> : <span className="grid h-14 w-20 place-items-center rounded-md bg-[var(--t-hover)] text-[10px] text-cinza">sem foto</span>
 }
-function TabEquipamentos({ pode, raiz, linhas }: { pode: boolean; raiz?: FileSystemDirectoryHandle; linhas: LinhaControle[] }) {
+function TabEquipamentos({ pode, raiz, linhas, autor }: { pode: boolean; raiz?: FileSystemDirectoryHandle; linhas: LinhaControle[]; autor: string }) {
   const cad = useConfig<Cadastro>('cadastro-equipamentos') ?? {}
   const [vinc, setVinc] = useState<Vinculos>()
   useEffect(() => {
@@ -372,6 +375,7 @@ function TabEquipamentos({ pode, raiz, linhas }: { pode: boolean; raiz?: FileSys
               <th>Nome no laudo</th>
               <th>Localização no laudo</th>
               <th>Foto</th>
+              <th>Nota do equipamento</th>
             </tr>
           </thead>
           <tbody>
@@ -415,6 +419,16 @@ function TabEquipamentos({ pode, raiz, linhas }: { pode: boolean; raiz?: FileSys
                         }}
                       />
                     </label>
+                  </td>
+                  <td className="min-w-64">
+                    <textarea
+                      className="campo"
+                      rows={2}
+                      placeholder="Uso interno: falha recorrente, cuidados…"
+                      aria-label={`Nota do equipamento ${l.local}`}
+                      defaultValue={it.nota ?? ''}
+                      onBlur={(e) => e.target.value.trim() !== (it.nota ?? '') && void salvarNota(l.local, e.target.value, autor)}
+                    />
                   </td>
                 </tr>
               )

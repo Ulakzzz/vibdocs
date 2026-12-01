@@ -986,7 +986,7 @@ export default function App() {
 
         {tela === 'cadastros' ? (
           <main className="min-w-0 flex-1 overflow-auto">
-            <Cadastros papel={usuario?.papel ?? 'leitor'} raiz={raiz} linhas={linhas} emailUsuario={usuario?.email ?? ''} />
+            <Cadastros papel={usuario?.papel ?? 'leitor'} raiz={raiz} linhas={linhas} emailUsuario={usuario?.email ?? ''} autor={analista} />
           </main>
         ) : tela === 'relatorios' ? (
           <main className="min-w-0 flex-1 overflow-auto">
@@ -1181,7 +1181,7 @@ export default function App() {
                       {aba === 'relatorio' && <PainelRelatorio r={rel} atualizar={atualizar} tecnicos={tecnicos} raiz={raiz} />}
                       {aba === 'equipamentos' && <PainelEquipamentos r={rel} atualizar={atualizar} aoMudarCondicao={gravarNaPlanilha} />}
                       {aba === 'anomalias' && (
-                        <PainelAnomalias r={rel} atualizar={atualizar} selecionado={anomaliaSel} selecionar={setAnomaliaSel} aoMudarCondicao={gravarNaPlanilha} />
+                        <PainelAnomalias r={rel} atualizar={atualizar} selecionado={anomaliaSel} selecionar={setAnomaliaSel} aoMudarCondicao={gravarNaPlanilha} autor={analista} />
                       )}
                     </div>
                   </div>

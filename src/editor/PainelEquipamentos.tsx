@@ -7,6 +7,8 @@ import { condicaoNoMes, reincidenciaAuto, TODAS_CONDICOES, type EquipRel, type R
 import { Abas, btn, btnMini } from './campos'
 import { avisar, desfazerUltima } from '../ui/Avisos'
 import { Seletor } from '../ui/Seletor'
+import { useConfig } from '../lib/config'
+import type { Cadastro } from '../lib/cadastro'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
 
@@ -196,6 +198,7 @@ export function PainelEquipamentos({
   const nAnom = r.equipamentos.filter((e) => r.condicoesAnomalia.includes(e.condicao)).length
   const nExec = r.equipamentos.filter((e) => e.executado).length
   const nAnalisar = r.equipamentos.filter((e) => e.executado && !e.condicao).length
+  const cad = useConfig<Cadastro>('cadastro-equipamentos')
   const lista = r.equipamentos.filter((e) =>
     filtro === 'todos' ? true : filtro === 'executados' ? e.executado : r.condicoesAnomalia.includes(e.condicao),
   )
@@ -264,6 +267,11 @@ export function PainelEquipamentos({
                 <td className="py-2 pr-2 pl-3 whitespace-nowrap">
                   <span className="tag">{e.local}</span>
                   {e.manual && <span className="ml-1.5 rounded-full bg-sinal px-1.5 text-[11px] font-semibold text-preto">manual</span>}
+                  {cad?.[e.local]?.nota && (
+                    <span className="nota-equip-icone" title={`Nota do equipamento: ${cad[e.local].nota}`} aria-label="Tem nota do equipamento">
+                      ✎
+                    </span>
+                  )}
                 </td>
                 <td className="max-w-56 truncate py-2 pr-2 text-grafite" title={e.descricao}>
                   {e.descricao}

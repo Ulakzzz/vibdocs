@@ -30,6 +30,7 @@ import { textosAtuais, textoPorId } from '../lib/textos'
 import { raizConfig, useConfig } from '../lib/config'
 import { garantirFoto, itemCadastro } from '../lib/cadastro'
 import { Abas, btn, btnMini, Campo, Texto, TextoLongo } from './campos'
+import { NotaEquipamento } from './NotaEquipamento'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
 
@@ -39,12 +40,15 @@ export function PainelAnomalias({
   selecionado,
   selecionar,
   aoMudarCondicao,
+  autor = '',
 }: {
   r: Relatorio
   atualizar: Atualizar
   selecionado?: string
   selecionar: (local: string) => void
   aoMudarCondicao?: (e: EquipRel, c: string) => void
+  /** quem está editando (assina a nota do equipamento) */
+  autor?: string
 }) {
   useConfig('textos-padrao') // relê a lista quando o administrador muda os textos
   useConfig('status-nomes')
@@ -115,13 +119,25 @@ export function PainelAnomalias({
         })}
       </nav>
       <div className="min-w-0 flex-1 overflow-auto">
-        {atual && <EditorAnomalia key={atual.local} r={r} e={atual} atualizar={atualizar} mudarCondicao={(c) => mudarCondicao(atual, c)} />}
+        {atual && <EditorAnomalia key={atual.local} r={r} e={atual} atualizar={atualizar} mudarCondicao={(c) => mudarCondicao(atual, c)} autor={autor} />}
       </div>
     </div>
   )
 }
 
-function EditorAnomalia({ r, e, atualizar, mudarCondicao }: { r: Relatorio; e: EquipRel; atualizar: Atualizar; mudarCondicao: (c: string) => void }) {
+function EditorAnomalia({
+  r,
+  e,
+  atualizar,
+  mudarCondicao,
+  autor,
+}: {
+  r: Relatorio
+  e: EquipRel
+  atualizar: Atualizar
+  mudarCondicao: (c: string) => void
+  autor: string
+}) {
   const a = anomaliaDe(r, e)
   const mudar = (f: (a: Anomalia) => Anomalia) =>
     atualizar((x) => ({ ...x, anomalias: { ...x.anomalias, [e.local]: f(anomaliaDe(x, e)) } }))
@@ -201,6 +217,8 @@ function EditorAnomalia({ r, e, atualizar, mudarCondicao }: { r: Relatorio; e: E
         </div>
         <LinhaDoTempo r={r} e={e} />
       </div>
+
+      <NotaEquipamento tag={e.local} autor={autor} />
 
       <div className="grid grid-cols-2 gap-3">
         <Campo rotulo="Localização" dica={r.usina === 'Jeceaba' ? 'Automático: Local de instalação.' : 'Automático: nome da área.'}>
