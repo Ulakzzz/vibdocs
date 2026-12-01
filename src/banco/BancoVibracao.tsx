@@ -10,7 +10,8 @@ import { avisar } from '../ui/Avisos'
 import { Carregando } from '../ui/Contador'
 import { Seletor } from '../ui/Seletor'
 import { btnFantasma, btnMini } from '../editor/campos'
-import { CORES, EspectroGrafico, Tendencia } from './Graficos'
+import { EspectroGrafico } from './Espectro'
+import { CORES, Tendencia } from './Graficos'
 
 // banco aberto fica na memória enquanto o site estiver aberto (trocar de tela não relê o arquivo)
 let abertoGlobal: { chave: string; banco: BancoAberto } | undefined
@@ -635,6 +636,7 @@ function Maquina(p: {
               sinal={esp.tipo === 'tempo'}
               unidade={esp.unidade}
               rpm={compDoEsp?.dados?.rpm}
+              marcadores={esp ? banco.marcadores(esp.ponto) : []}
               curvas={escolhidas.map((i) => ({ nome: data(curvas[i].t), passo: curvas[i].passo, valores: curvas[i].valores }))}
             />
             </div>

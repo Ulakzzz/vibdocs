@@ -14,9 +14,9 @@ function inlinarEstilos(orig: SVGSVGElement, copia: SVGSVGElement) {
     }
     // cores de papel: textos e grade escuros/claros sobre o branco
     const cls = (el.getAttribute('class') ?? '').split(' ')
-    if (cls.includes('eixo')) alvo.setAttribute('fill', cls.includes('harm-txt') ? '#b8860b' : '#333')
+    if (cls.includes('eixo') && !cls.includes('cor-propria')) alvo.setAttribute('fill', cls.includes('harm-txt') ? '#b8860b' : '#333')
     if (cls.includes('grade')) alvo.setAttribute('stroke', '#e2e2e2')
-    if (cls.includes('mira')) alvo.remove()
+    if (cls.includes('mira') || cls.includes('zoom-selecao')) alvo.remove()
   })
 }
 

@@ -36,10 +36,19 @@ export interface ComponenteOT {
   rpm?: number
   kw?: number
 }
+/** Frequência característica da cinemática (como os marcadores do OMNITREND): em ordens da rotação ou fixa em Hz. */
+export interface MarcadorOT {
+  nome: string // ex.: "6324 BPFO", "Desalinhamento"
+  grupo: string // ex.: "SKF 6324", "Desalinhamento"
+  ordem?: number // múltiplo da rotação do componente
+  hz?: number // frequência fixa (ex.: 120 Hz elétrico)
+}
 export interface ResumoBanco {
   nos: NoOT[]
   tarefas: TarefaOT[]
   componentes: ComponenteOT[]
+  /** marcadores por nó (ponto, componente ou máquina): rolamentos e conjuntos de frequências */
+  cinematica: Record<number, MarcadorOT[]>
   periodo: { de: number; ate: number }
   medicoes: number
 }
@@ -90,6 +99,21 @@ export function decodificarCurva(b: Uint8Array): { passo: number; valores: numbe
   for (let i = 0; i < max; i++) valores[i] = dv.getInt16(16 + i * 2, true) * escala
   return { passo, valores }
 }
+/** Frequências de defeito do rolamento em ordens da rotação do eixo: pelos fatores do catálogo ou pela geometria. */
+export function fatoresRolamento(b: Record<string, unknown>): { BPFO: number; BPFI: number; BSF: number; FTF: number } | undefined {
+  const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 1e-6 && v < 1000
+  if (b.useFactors) {
+    if (![b.outerFF, b.innerFF, b.spinFF, b.cageFF].every(ok)) return undefined
+    return { BPFO: b.outerFF as number, BPFI: b.innerFF as number, BSF: b.spinFF as number, FTF: b.cageFF as number }
+  }
+  const n = b.noOfElements as number
+  const d = b.elementDiameter as number
+  const D = b.pitchDiameter as number
+  if (!ok(n) || !ok(d) || !ok(D) || d >= D) return undefined
+  const r = (d / D) * Math.cos((((b.ContactAngle as number) || 0) * Math.PI) / 180)
+  return { BPFO: (n / 2) * (1 - r), BPFI: (n / 2) * (1 + r), BSF: (D / (2 * d)) * (1 - r * r), FTF: (1 - r) / 2 }
+}
+
 /** Valor de um blob pequeno (global = 1º float de 3; escalar = 1 float). */
 export function decodificarValor(b: Uint8Array): number | undefined {
   if (b.length !== 12 && b.length !== 4) return undefined
@@ -201,7 +225,48 @@ export class BancoOmnitrend {
       rpm: num(m.Speed),
       kw: num(m.Power),
     }))
-    this.resumo = { nos, tarefas, componentes, periodo: { de: de === Infinity ? 0 : de, ate }, medicoes: tabela.rowCount }
+    this.resumo = { nos, tarefas, componentes, cinematica: this.lerCinematica(), periodo: { de: de === Infinity ? 0 : de, ate }, medicoes: tabela.rowCount }
+  }
+
+  /** Rolamentos e conjuntos de frequências ligados aos nós (T_mnTreeMo → T_mnMoBearing/T_BearInfo, T_mnMoFreqset/T_Frequency). */
+  private lerCinematica(): Record<number, MarcadorOT[]> {
+    const out: Record<number, MarcadorOT[]> = {}
+    try {
+      const ligacoes = this.dados('T_mnTreeMo')
+      if (!ligacoes.length) return out
+      const bearPorMo = new Map(this.dados('T_mnMoBearing').map((x) => [x.MO_ID as number, x.Bearing_ID as number]))
+      const fsPorMo = new Map(this.dados('T_mnMoFreqset').map((x) => [x.MO_ID as number, x.FreqSet_ID as number]))
+      const usados = new Set(ligacoes.map((l) => bearPorMo.get(l.mo_ID as number)).filter((x) => x !== undefined))
+      const rolamentos = new Map<number, Linha>()
+      if (usados.size) for (const b of this.dados('T_BearInfo')) if (usados.has(b.Bearing_ID as number)) rolamentos.set(b.Bearing_ID as number, b)
+      const conjuntos = new Map(this.dados('T_FreqSet').map((f) => [f.ID as number, String(f.Name ?? '').trim()]))
+      const freqs = this.dados('T_Frequency')
+      for (const l of ligacoes) {
+        const no = l.treeInfo_ID as number
+        const lista = (out[no] ??= [])
+        const bid = bearPorMo.get(l.mo_ID as number)
+        if (bid !== undefined) {
+          const b = rolamentos.get(bid)
+          const f = b && fatoresRolamento(b)
+          if (!b || !f) continue
+          const nome = String(b.Name ?? '').trim()
+          const grupo = `${String(b.manufacturer ?? '').trim()} ${nome}`.trim()
+          for (const [k, v] of Object.entries(f)) lista.push({ nome: `${nome} ${k}`, grupo, ordem: v })
+          continue
+        }
+        const fs = fsPorMo.get(l.mo_ID as number)
+        if (fs === undefined) continue
+        const grupo = conjuntos.get(fs) ?? `Conjunto ${fs}`
+        for (const f of freqs.filter((x) => x.Ref_FreqSet === fs)) {
+          const v = num(f.VAL)
+          if (!v) continue
+          lista.push({ nome: String(f.Name ?? grupo).trim(), grupo, ...(f.isFix ? { hz: v } : { ordem: v }) })
+        }
+      }
+    } catch {
+      /* banco sem cinemática */
+    }
+    return out
   }
 
   serie(job: number) {

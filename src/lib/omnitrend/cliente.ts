@@ -1,7 +1,7 @@
 // Acesso aos bancos Omnitrend da pasta "Banco de Dados - Vibração" (SharePoint sincronizado).
 // O Power Automate atualiza os arquivos a cada 3 h (7h–16h); o app relê quando a data do arquivo muda.
 import { listar } from '../pasta'
-import type { Espectro, NoOT, PontoSerie, ResumoBanco, TarefaOT } from './ler'
+import type { Espectro, MarcadorOT, NoOT, PontoSerie, ResumoBanco, TarefaOT } from './ler'
 
 export const PASTA_BANCOS = 'Banco de Dados - Vibração'
 
@@ -148,6 +148,17 @@ export class BancoAberto {
           .filter((p) => p.tipo === 3)
           .map((p) => ({ ponto: p, tarefas: this.tarefasDoPonto.get(p.id) ?? [] })),
       }))
+  }
+  /** Marcadores da cinemática válidos para um ponto: os do ponto, do componente e da máquina (sem repetir). */
+  marcadores(ponto: number): MarcadorOT[] {
+    const vistos = new Set<string>()
+    const out: MarcadorOT[] = []
+    for (let n = this.porId.get(ponto); n && n.tipo !== 0; n = this.porId.get(n.pai))
+      for (const m of this.resumo.cinematica?.[n.id] ?? []) {
+        const k = `${m.grupo}|${m.nome}|${m.ordem ?? ''}|${m.hz ?? ''}`
+        if (!vistos.has(k)) vistos.add(k), out.push(m)
+      }
+    return out
   }
   /** Data (s) da última coleta da máquina, em qualquer tarefa (global, espectro, sinal). */
   ultimaColeta(maquina: number): number {

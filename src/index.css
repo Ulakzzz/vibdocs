@@ -2765,6 +2765,77 @@ tr.piscar {
 .zoom-bt:not(:disabled):hover {
   border-color: var(--color-sinal);
 }
+.analise-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.analise-rot {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-cinza);
+}
+.analise-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--color-nevoa);
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.analise-marcadores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.analise-grupo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  border: 1px dashed var(--color-linha);
+  border-radius: 12px;
+  padding: 3px 6px;
+}
+.analise-grupo > small {
+  margin-right: 2px;
+  font-weight: 700;
+}
+.analise-tabelas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.analise-tabelas caption {
+  margin-bottom: 4px;
+  text-align: left;
+  font-weight: 700;
+}
+.grafico-banco .pico-marca {
+  fill: none;
+  stroke: var(--color-texto);
+  stroke-opacity: 0.6;
+}
+.grafico-banco .pico-txt {
+  font-size: 10px;
+  font-weight: 700;
+}
 .grafico-banco .zoom-selecao {
   fill: color-mix(in srgb, var(--color-sinal) 22%, transparent);
   stroke: var(--color-sinal);
