@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { GerenciarUsuarios, MeuPerfil } from './auth/Contas'
 import { TelaLogin } from './auth/TelaLogin'
@@ -1124,20 +1124,20 @@ export default function App() {
               <section className="grid grid-cols-2 gap-3 px-5 pt-4 lg:grid-cols-4" aria-label="Resumo">
                 {(
                   [
-                    ['Equipamentos', <Contador valor={rel.equipamentos.length} />, 'na área'],
+                    ['Equipamentos', <Contador key="v" valor={rel.equipamentos.length} />, 'na área'],
                     [
                       'Páginas preenchidas',
-                      <>
+                      <Fragment key="v">
                         <Contador valor={nPreenchidas} />
                         <span className="text-cinza">/</span>
                         <Contador valor={nAnom} />
-                      </>,
+                      </Fragment>,
                       'anomalias completas ou finalizadas',
                     ],
-                    ['Execução', <Contador valor={atualInd?.exec == null ? null : atualInd.exec * 100} casas={1} sufixo="%" />, 'das ordens do mês'],
+                    ['Execução', <Contador key="v" valor={atualInd?.exec == null ? null : atualInd.exec * 100} casas={1} sufixo="%" />, 'das ordens do mês'],
                     [
                       'Reincidência',
-                      <Contador valor={atualInd?.reinc == null ? null : atualInd.reinc * 100} casas={1} sufixo="%" />,
+                      <Contador key="v" valor={atualInd?.reinc == null ? null : atualInd.reinc * 100} casas={1} sufixo="%" />,
                       'das anomalias do mês',
                     ],
                   ] as [string, ReactNode, string][]
