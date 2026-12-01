@@ -70,6 +70,11 @@ await pg.locator('[data-nota-equip]').first().waitFor({ timeout: 10000 }).catch(
 confere((await pg.locator('[data-nota-equip]').first().innerText().catch(() => '')).includes(NOTA), 'nota continua depois de recarregar')
 confere(!(await pg.locator('.so-impressao').innerText()).includes(NOTA), 'nota não sai no relatório')
 
+// --- herdar do mês anterior (tarefa 5): na demonstração não há mês anterior → aviso claro ---
+await pg.getByRole('tab', { name: /^Relatório/ }).click()
+const herda = pg.getByText(/Não há rascunho de .* para esta área|Herdar do mês anterior/).first()
+confere(await herda.waitFor({ timeout: 8000 }).then(() => true, () => false), 'opção de herdar do mês anterior na aba Relatório')
+
 confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
 await nav.close()
 process.exit(falhas ? 1 : 0)

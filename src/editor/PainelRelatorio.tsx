@@ -13,6 +13,7 @@ import {
   type Relatorio,
 } from '../lib/relatorio'
 import { btnMini, Campo, Texto, TextoLongo } from './campos'
+import { HerdarMesAnterior } from './HerdarMesAnterior'
 import { ModeloWord } from './ModeloWord'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
@@ -110,6 +111,7 @@ export function PainelRelatorio({
 
   return (
     <div className="space-y-5 p-5">
+      <HerdarMesAnterior r={r} atualizar={atualizar} raiz={raiz} />
       <div className="grid grid-cols-2 gap-3">
         <Campo rotulo="Usina">
           <select
