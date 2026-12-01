@@ -1,7 +1,7 @@
 // Cadastro de equipamentos (por TAG da planilha): nome e localização usados no laudo e a foto do equipamento,
 // que entra sozinha no quadro "Foto" de cada nova página de anomalia. Fica em VibDocs/config/cadastro-equipamentos.json;
 // as fotos em VibDocs/cadastro/fotos/<TAG>.jpg (e no navegador).
-import { lerConfig, salvarConfig } from './config'
+import { carregarConfig, lerConfig, salvarConfig } from './config'
 import { blobImagem, guardarImagem, restaurarImagem } from './imagens'
 import { PASTA_VIBDOCS, subpasta } from './pasta'
 
@@ -29,6 +29,22 @@ export async function salvarItem(_raiz: FileSystemDirectoryHandle | undefined, t
   await salvarConfig('cadastro-equipamentos', c)
 }
 
+/** Cadastro com só os campos pedidos da TAG alterados (undefined apaga o campo; item vazio sai). */
+export function mesclarItem(c: Cadastro, tag: string, parcial: Partial<ItemCadastro>): Cadastro {
+  const it: Record<string, unknown> = { ...(c[tag] ?? {}), ...parcial }
+  for (const k of Object.keys(it)) if (it[k] === undefined || it[k] === '') delete it[k]
+  const out = { ...c }
+  if (Object.keys(it).length) out[tag] = it as ItemCadastro
+  else delete out[tag]
+  return out
+}
+
+/** Altera campos de uma TAG relendo antes o arquivo compartilhado (outra pessoa pode ter mudado outra TAG ou campo). */
+export async function alterarItem(tag: string, parcial: Partial<ItemCadastro>) {
+  const atual = (await carregarConfig<Cadastro>('cadastro-equipamentos')) ?? cadastroAtual()
+  await salvarConfig('cadastro-equipamentos', mesclarItem(atual, tag, parcial))
+}
+
 /** Guarda a foto do cadastro (reduzida) e, com a pasta conectada, também no SharePoint. */
 export async function salvarFoto(raiz: FileSystemDirectoryHandle | undefined, tag: string, arquivo: File) {
   const id = await guardarImagem(arquivo)
@@ -38,7 +54,7 @@ export async function salvarFoto(raiz: FileSystemDirectoryHandle | undefined, ta
     await w.write((await blobImagem(id))!)
     await w.close()
   }
-  await salvarItem(raiz, tag, { ...itemCadastro(tag), foto: id, fotoNome: arquivo.name })
+  await alterarItem(tag, { foto: id, fotoNome: arquivo.name })
   return id
 }
 
@@ -59,9 +75,9 @@ export async function garantirFoto(raiz: FileSystemDirectoryHandle | undefined, 
 
 /** Grava a nota do equipamento (vazia apaga), com quem e quando editou. */
 export async function salvarNota(tag: string, nota: string, autor: string) {
-  const it = { ...(cadastroAtual()[tag] ?? {}) }
   const texto = nota.trim()
-  if (texto) Object.assign(it, { nota: texto, notaAutor: autor || undefined, notaData: new Date().toISOString().slice(0, 10) })
-  else for (const k of ['nota', 'notaAutor', 'notaData'] as const) delete it[k]
-  await salvarItem(undefined, tag, Object.keys(it).length ? it : null)
+  await alterarItem(
+    tag,
+    texto ? { nota: texto, notaAutor: autor || undefined, notaData: new Date().toISOString().slice(0, 10) } : { nota: undefined, notaAutor: undefined, notaData: undefined },
+  )
 }

@@ -4,6 +4,8 @@ import * as rel from '../src/lib/relatorio'
 import * as gut from '../src/lib/gut'
 import * as herdar from '../src/lib/herdar'
 import * as secoes from '../src/lib/secoes'
+import * as titulos from '../src/lib/titulosModelo'
+import * as cadastro from '../src/lib/cadastro'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -101,6 +103,32 @@ caso('numeracao dos títulos acompanha as seções ligadas', () => {
   assert.deepEqual(secoes.numeracao({ incluirIndicadores: false } as rel.Relatorio), { quadro: 1, dados: 2, anomalias: 3 })
   assert.deepEqual(secoes.numeracao({ secoes: { quadro: false, equipUtilizados: false, equipe: false } } as rel.Relatorio), { execucao: 1, anomaliasInd: 2, anomalias: 3 })
   assert.equal(secoes.secaoLigada({ incluirIndicadores: false } as rel.Relatorio, 'tiposFalha'), false)
+})
+
+caso('ehTitulo: só parágrafos curtos que são o título (não texto corrido)', () => {
+  const re = /Equipe T[ée]cnica/i
+  assert.equal(titulos.ehTitulo('4.2 Equipe Técnica', re), true)
+  assert.equal(titulos.ehTitulo('Equipe Técnica', re), true)
+  assert.equal(titulos.ehTitulo('A equipe técnica da MGS realizou as medições conforme o plano de manutenção.', re), false)
+  assert.equal(titulos.ehTitulo('Condição dos equipamentos da rota', /Condi[çc][ãa]o dos equipamentos/i), true)
+  assert.equal(titulos.ehTitulo('Foi avaliada a condição dos equipamentos de cada rota da área.', /Condi[çc][ãa]o dos equipamentos/i), false)
+})
+
+caso('novoPrefixo: só troca quando o número muda', () => {
+  assert.equal(titulos.novoPrefixo('4.1 Equipamentos utilizados', '4.1'), undefined)
+  assert.equal(titulos.novoPrefixo('4.2 Equipe Técnica', '3.1'), '3.1 Equipe Técnica')
+  assert.equal(titulos.novoPrefixo('5. Anomalias registradas', '5.'), undefined)
+  assert.equal(titulos.novoPrefixo('5. Anomalias registradas', '3.'), '3. Anomalias registradas')
+})
+
+caso('mesclarItem: altera só os campos pedidos da TAG, sobre o cadastro atual', () => {
+  const atual = { A: { nome: 'Bomba', foto: 'f1' }, B: { nota: 'de outro técnico' } }
+  const c1 = cadastro.mesclarItem(atual, 'A', { nota: 'base trinca', notaAutor: 'Raul' })
+  assert.deepEqual(c1.A, { nome: 'Bomba', foto: 'f1', nota: 'base trinca', notaAutor: 'Raul' })
+  assert.deepEqual(c1.B, { nota: 'de outro técnico' })
+  const c2 = cadastro.mesclarItem(c1, 'B', { nota: undefined })
+  assert.equal(c2.B, undefined)
+  assert.equal(atual.A.nome, 'Bomba')
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

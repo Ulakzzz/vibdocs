@@ -2,7 +2,7 @@
 // Só o administrador altera (o editor pode mudar os textos do relatório); os demais só consultam.
 import { useEffect, useState } from 'react'
 import { salvarConfig, useConfig } from '../lib/config'
-import { salvarFoto, salvarItem, salvarNota, type Cadastro } from '../lib/cadastro'
+import { alterarItem, salvarFoto, salvarNota, type Cadastro } from '../lib/cadastro'
 import type { LinhaControle } from '../lib/controle'
 import { lerPlanilhaGut, type CriteriosGut } from '../lib/gutCriterios'
 import { urlImagem } from '../lib/imagens'
@@ -399,10 +399,10 @@ function TabEquipamentos({ pode, raiz, linhas, autor }: { pode: boolean; raiz?: 
                     )}
                   </td>
                   <td>
-                    <input className="campo" placeholder={l.descricao} defaultValue={it.nome ?? ''} onBlur={(e) => e.target.value !== (it.nome ?? '') && void salvarItem(raiz, l.local, { ...it, nome: e.target.value || undefined })} />
+                    <input className="campo" placeholder={l.descricao} defaultValue={it.nome ?? ''} onBlur={(e) => e.target.value !== (it.nome ?? '') && void alterarItem(l.local, { nome: e.target.value || undefined })} />
                   </td>
                   <td>
-                    <input className="campo" placeholder="automático" defaultValue={it.localizacao ?? ''} onBlur={(e) => e.target.value !== (it.localizacao ?? '') && void salvarItem(raiz, l.local, { ...it, localizacao: e.target.value || undefined })} />
+                    <input className="campo" placeholder="automático" defaultValue={it.localizacao ?? ''} onBlur={(e) => e.target.value !== (it.localizacao ?? '') && void alterarItem(l.local, { localizacao: e.target.value || undefined })} />
                   </td>
                   <td>
                     <label className="flex cursor-pointer items-center gap-2">

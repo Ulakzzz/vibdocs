@@ -10,6 +10,7 @@ import { mesCurto } from './historico'
 import { ALTURA_MODELO, graficoTiposFalha, LARGURA_MODELO, svgParaPng } from '../report/graficos'
 import { textoGut } from './gut'
 import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
+import { ehTitulo, novoPrefixo } from './titulosModelo'
 import { calcularIndicadores } from './indicadores'
 import {
   anomaliaDe,
@@ -491,11 +492,15 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
   const remover = (de: number, ate: number) => {
     if (de >= 0 && ate > de) for (const e of els().slice(de, ate)) e.remove()
   }
-  const indice = (re: RegExp) => els().findIndex((e) => re.test(textoP(e)))
+  // só o título de verdade: o Resumo inserido antes pode citar as mesmas palavras
+  const indice = (re: RegExp) => {
+    const i = els().findIndex((e) => ehTitulo(textoP(e), re))
+    return i >= 0 ? i : els().findIndex((e) => re.test(textoP(e))) // modelo diferente: busca solta, como antes
+  }
 
   // Resumo e Definição da atividade (opcional): numa página própria, antes da seção 1
   if (sec('resumo') || sec('definicao')) {
-    const tit = els().find((e) => /Condi[çc][ãa]o dos equipamentos/i.test(textoP(e)))
+    const tit = els()[indice(/Condi[çc][ãa]o dos equipamentos/i)]
     if (tit) {
       const rpr = (b: boolean, pt: number) => `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b ? '<w:b/><w:bCs/>' : ''}<w:sz w:val="${pt * 2}"/><w:szCs w:val="${pt * 2}"/></w:rPr>`
       const titulo = (s: string, quebra: boolean) =>
@@ -515,7 +520,7 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
 
   // 1. Condição dos equipamentos: a última figura antes do próximo título vira a tabela do quadro
   const lista = els()
-  const iCond = lista.findIndex((e) => /Condi[çc][ãa]o dos equipamentos/i.test(textoP(e)))
+  const iCond = indice(/Condi[çc][ãa]o dos equipamentos/i)
   const iProx = lista.findIndex((e, i) => i > iCond && /[ÍI]ndice de execu|Dados operacionais/i.test(textoP(e)))
   if (iCond >= 0 && iProx > iCond) {
     const figuras = lista.slice(iCond + 1, iProx).filter(temDesenho)
@@ -533,7 +538,7 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
   // 2 e 3. Indicadores
   if (!num.quadro) {
     const iC = indice(/Condi[çc][ãa]o dos equipamentos/i)
-    const iP = els().findIndex((e, i) => i > iC && /[ÍI]ndice de execu|Indicadores de anomalia|Dados operacionais/i.test(textoP(e)))
+    const iP = els().findIndex((e, i) => i > iC && ehTitulo(textoP(e), /[ÍI]ndice de execu|Indicadores de anomalia|Dados operacionais/i))
     remover(iC, iP)
   }
   const iExec = indice(/[ÍI]ndice de execu/i)
@@ -567,7 +572,7 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
       )
     }
   }
-  const pDados = acharP(els(), /Dados operacionais/i)
+  const pDados = els()[indice(/Dados operacionais/i)]
   if (pDados) {
     for (let e = pDados.previousElementSibling; e && vazio(e); e = pDados.previousElementSibling) e.remove()
     quebraAntes(pDados)
@@ -629,7 +634,7 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
     if (!sec('equipe') && iEqp >= 0) remover(iEqp, fimEquipe)
     if (!sec('equipUtilizados') && iEq >= 0 && iEqp > iEq) remover(iEq, iEqp)
     if (!num.dados) {
-      const p = acharP(els(), /Dados operacionais/i)
+      const p = els()[indice(/Dados operacionais/i)]
       if (p) {
         const prox = p.nextElementSibling
         p.remove()
@@ -640,15 +645,19 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
   // números digitados no modelo ("4.1", "4.2", "5."): refeitos pelo que ficou ligado
   {
     const renumerar = (re: RegExp, novo: string) => {
-      const p = acharP(els(), re)
-      const r0 = p && runsDe(p).find((x) => /\d+\.\d*/.test(textoRun(x)))
-      if (r0) definirT(r0, textoRun(r0).replace(/\d+\.\d*/, novo))
+      const p = els()[indice(re)]
+      const texto = p && novoPrefixo(textoP(p), novo)
+      if (!p || !texto) return // número já certo: não mexe (mantém o modelo intacto)
+      const atual = textoP(p).match(/^\s*(\d+(?:\.\d+)?\.?)/)![1]
+      const r0 = runsDe(p).find((x) => textoRun(x).includes(atual))
+      if (r0) definirT(r0, textoRun(r0).replace(atual, novo))
+      else trocarTexto(p, texto)
     }
     if (num.dados) {
-      renumerar(/^\s*\d+\.\d\s*Equipamentos utilizados/i, `${num.dados}.1`)
-      renumerar(/^\s*\d+\.\d\s*Equipe T[ée]cnica/i, `${num.dados}.${sec('equipUtilizados') ? 2 : 1}`)
+      renumerar(/Equipamentos utilizados/i, `${num.dados}.1`)
+      renumerar(/Equipe T[ée]cnica/i, `${num.dados}.${sec('equipUtilizados') ? 2 : 1}`)
     }
-    if (num.anomalias) renumerar(/^\s*\d+\.\s*Anomalias registradas/i, `${num.anomalias}.`)
+    if (num.anomalias) renumerar(/Anomalias registradas/i, `${num.anomalias}.`)
   }
 
   // 5. Anomalias: cada bloco do modelo vai do logo até o parágrafo com a quebra de seção
