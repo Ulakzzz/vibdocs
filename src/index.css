@@ -2759,6 +2759,17 @@ tr.piscar {
   color: #000;
   border-color: transparent;
 }
+.zoom-bt:disabled {
+  opacity: 0.35;
+}
+.zoom-bt:not(:disabled):hover {
+  border-color: var(--color-sinal);
+}
+.grafico-banco .zoom-selecao {
+  fill: color-mix(in srgb, var(--color-sinal) 22%, transparent);
+  stroke: var(--color-sinal);
+  stroke-dasharray: 4 3;
+}
 .banco-auto {
   display: inline-block;
   margin-bottom: 2px;

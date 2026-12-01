@@ -149,6 +149,16 @@ export class BancoAberto {
           .map((p) => ({ ponto: p, tarefas: this.tarefasDoPonto.get(p.id) ?? [] })),
       }))
   }
+  /** Data (s) da última coleta da máquina, em qualquer tarefa (global, espectro, sinal). */
+  ultimaColeta(maquina: number): number {
+    const guardada = this.coletas.get(maquina)
+    if (guardada !== undefined) return guardada
+    let t = 0
+    for (const c of this.estrutura(maquina)) for (const p of c.pontos) for (const x of p.tarefas) t = Math.max(t, x.ultima?.t ?? 0)
+    this.coletas.set(maquina, t)
+    return t
+  }
+  private coletas = new Map<number, number>()
   /** Pior situação atual da máquina pelos limites das tarefas de valor global. */
   situacao(maquina: number): 'alarme' | 'alerta' | 'ok' | 'sem' {
     let pior: 'alarme' | 'alerta' | 'ok' | 'sem' = 'sem'

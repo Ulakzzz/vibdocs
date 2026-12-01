@@ -60,6 +60,8 @@ export function BancoVibracao({
   const [arquivos, setArquivos] = useState<ArquivoBanco[]>()
   const [usinaBancos, setUsinaBancos] = useState(usina || 'Barreiro')
   const [todosBancos, setTodosBancos] = useState(false)
+  // só as máquinas coletadas no último mês (30 dias até a coleta mais recente do banco)
+  const [soMes, setSoMes] = useState(false)
   const [banco, setBanco] = useState<BancoAberto | undefined>(abertoGlobal?.banco)
   const [chave, setChave] = useState(abertoGlobal?.chave ?? '')
   const [abrindo, setAbrindo] = useState('')
@@ -270,7 +272,7 @@ export function BancoVibracao({
 
       {banco && !abrindo && (
         <div className="banco-grade mt-6">
-          <Arvore banco={banco} busca={busca} setBusca={setBusca} maquina={maquina} escolher={setMaquina} vinculos={vinculos} chave={chave} />
+          <Arvore banco={banco} busca={busca} setBusca={setBusca} maquina={maquina} escolher={setMaquina} vinculos={vinculos} chave={chave} soMes={soMes} setSoMes={setSoMes} />
           <div className="min-w-0">
             {vincularTag && maquina && (
               <div className="banco-pendente mb-4">
@@ -303,7 +305,7 @@ export function BancoVibracao({
                 desvincular={desvincular}
               />
             ) : (
-              <ResumoBanco banco={banco} abrir={setMaquina} />
+              <ResumoBanco banco={banco} abrir={setMaquina} soMes={soMes} />
             )}
           </div>
         </div>
@@ -322,21 +324,31 @@ function Arvore(p: {
   escolher: (id: number) => void
   vinculos: Vinculos
   chave: string
+  soMes: boolean
+  setSoMes: (v: boolean) => void
 }) {
   const vinculadas = new Set(Object.values(p.vinculos).filter((v) => v.banco === p.chave).map((v) => v.no))
+  const { de, ate } = janelaMes(p.banco)
   const grupos = useMemo(() => {
     const g = new Map<string, NoOT[]>()
-    for (const m of p.banco.maquinas()) {
+    for (const m of maquinasDoPeriodo(p.banco, p.soMes)) {
       const cam = p.banco.caminho(m.id)
       const area = cam.slice(0, -1).join(' › ')
       g.set(area, [...(g.get(area) ?? []), m])
     }
     return [...g.entries()]
-  }, [p.banco])
+  }, [p.banco, p.soMes])
   const q = p.busca.toLowerCase()
   return (
     <aside className="banco-arvore">
       <input className="campo" placeholder="Buscar máquina…" value={p.busca} onChange={(e) => p.setBusca(e.target.value)} aria-label="Buscar máquina" />
+      <label className="mt-2 flex items-center gap-2 text-xs" title={`Máquinas com alguma medição de ${data(de)} a ${data(ate)} (30 dias até a coleta mais recente do banco)`}>
+        <input type="checkbox" checked={p.soMes} onChange={(e) => p.setSoMes(e.target.checked)} />
+        Só as coletadas no último mês
+        <span className="text-cinza">
+          ({data(de).slice(0, 5)} a {data(ate).slice(0, 5)} · {maquinasDoPeriodo(p.banco, true).length} de {p.banco.maquinas().length})
+        </span>
+      </label>
       <div className="mt-2 overflow-auto">
         {grupos.map(([area, ms]) => {
           const visiveis = ms.filter((m) => !q || `${area} ${m.nome}`.toLowerCase().includes(q))
@@ -371,8 +383,20 @@ function Arvore(p: {
   )
 }
 
-function ResumoBanco({ banco, abrir }: { banco: BancoAberto; abrir: (id: number) => void }) {
+/** 30 dias até a coleta mais recente do banco (o "último mês" de coletas, mesmo que o banco não esteja em dia). */
+function janelaMes(banco: BancoAberto) {
+  const ate = banco.resumo.periodo.ate
+  return { de: ate - 30 * 86400, ate }
+}
+function maquinasDoPeriodo(banco: BancoAberto, soMes: boolean) {
   const maqs = banco.maquinas()
+  if (!soMes) return maqs
+  const { de } = janelaMes(banco)
+  return maqs.filter((m) => banco.ultimaColeta(m.id) >= de)
+}
+
+function ResumoBanco({ banco, abrir, soMes }: { banco: BancoAberto; abrir: (id: number) => void; soMes: boolean }) {
+  const maqs = maquinasDoPeriodo(banco, soMes)
   const sits = maqs.map((m) => ({ m, s: banco.situacao(m.id) }))
   const conta = (s: string) => sits.filter((x) => x.s === s).length
   return (
@@ -391,7 +415,8 @@ function ResumoBanco({ banco, abrir }: { banco: BancoAberto; abrir: (id: number)
         ))}
       </div>
       <p className="text-sm text-cinza">
-        Medições de {data(banco.resumo.periodo.de)} a {data(banco.resumo.periodo.ate)}. Escolha uma máquina à esquerda.
+        Medições de {data(banco.resumo.periodo.de)} a {data(banco.resumo.periodo.ate)}.
+        {soMes && ` Mostrando só as máquinas coletadas de ${data(janelaMes(banco).de)} a ${data(janelaMes(banco).ate)}.`} Escolha uma máquina à esquerda.
       </p>
       <div className="cartao-inicio">
         <h3 className="titulo mb-2">Em alarme ou alerta pela última medição</h3>
@@ -606,6 +631,7 @@ function Maquina(p: {
             </div>
             <div ref={caixaEsp}>
             <EspectroGrafico
+              key={tarefaEsp}
               sinal={esp.tipo === 'tempo'}
               unidade={esp.unidade}
               rpm={compDoEsp?.dados?.rpm}
