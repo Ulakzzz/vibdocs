@@ -31,8 +31,14 @@ function Notas({
         <div className="gut-notas" role="radiogroup" aria-label={rotulo} style={{ ['--pos' as string]: valor - 1 }}>
           <span className="gut-marcador" aria-hidden />
           {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={valor === n} title={descricoes?.[n] ?? ''} onClick={() => mudar(n)}>
+            <button key={n} type="button" role="radio" aria-checked={valor === n} aria-describedby={`gut-${rotulo}-${n}`} onClick={() => mudar(n)}>
               {n}
+              <span className="gut-balao" role="tooltip" id={`gut-${rotulo}-${n}`}>
+                <b>
+                  {rotulo} = {n}
+                </b>
+                {descricoes?.[n] ?? dica}
+              </span>
             </button>
           ))}
         </div>

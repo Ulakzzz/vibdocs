@@ -245,8 +245,6 @@ function EditorAnomalia({ r, e, atualizar, mudarCondicao }: { r: Relatorio; e: E
         </Campo>
       </div>
 
-      <PainelGut r={r} e={e} a={a} mudar={mudar} mudarCondicao={mudarCondicao} />
-
       <section>
         <div className="mb-1 flex items-center justify-between">
           <h3 className="titulo text-base">Situação e recomendação</h3>
@@ -358,6 +356,9 @@ function EditorAnomalia({ r, e, atualizar, mudarCondicao }: { r: Relatorio; e: E
         layout={a.layoutImagens ?? 'padrao'}
         mudarLayout={(l) => mudar((an) => ({ ...an, layoutImagens: l }))}
       />
+
+      {/* GUT por último: é a última coisa feita na anomalia */}
+      <PainelGut r={r} e={e} a={a} mudar={mudar} mudarCondicao={mudarCondicao} />
     </div>
   )
 }
