@@ -36,7 +36,7 @@ import {
   dataPorExtenso,
   equipamentosAnomalia,
   equipamentosQuadro,
-  juntar,
+  juntarParagrafo,
   linhasExtras,
   localizacaoPadrao,
   textoRelatorio,
@@ -63,6 +63,9 @@ const hex = (cor: string) => {
 }
 const t = (texto: string, o: { b?: boolean; pt?: number; cor?: string; fonte?: string } = {}) =>
   new TextRun({ text: texto, font: o.fonte ?? ARIAL, bold: o.b, size: Math.round((o.pt ?? 11) * 2), color: o.cor })
+/** Texto com quebras de linha em runs separados por quebra, no mesmo parágrafo. */
+const linhasTexto = (texto: string, pt: number) =>
+  texto.split('\n').map((l, i) => new TextRun({ text: l, font: ARIAL, size: pt * 2, break: i ? 1 : undefined }))
 const p = (
   filhos: ParagraphChild[],
   o: { align?: (typeof AlignmentType)[keyof typeof AlignmentType]; antes?: number; depois?: number; quebra?: boolean; recuo?: number; linha?: number } = {},
@@ -245,7 +248,7 @@ function caixa(rotulo: string, linhas: [string, string][], comNome: boolean) {
             margins: { top: 72, bottom: 72, left: 144, right: 144 },
             children: [
               p([t(rotulo, { pt: 10 })], { depois: 100 }),
-              ...linhas.map(([nome, texto]) => p([...(comNome && nome.trim() ? [t(`${nome.trim()}: `, { b: true, pt: 10 })] : []), t(texto, { pt: 10 })], { align: AlignmentType.JUSTIFIED })),
+              ...linhas.map(([nome, texto]) => p([...(comNome && nome.trim() ? [t(`${nome.trim()}: `, { b: true, pt: 10 })] : []), ...linhasTexto(texto, 10)], { align: AlignmentType.JUSTIFIED })),
             ],
           }),
         ],
@@ -344,8 +347,8 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
       }),
     ],
   })
-  const situacao = a.eixos.map((x) => [x.nome, juntar(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, s]) => s)
-  const recomendacao = a.eixos.map((x) => [x.nome, juntar(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, s]) => s)
+  const situacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, s]) => s)
+  const recomendacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, s]) => s)
   const linhaGrossa = { bottom: { style: BorderStyle.SINGLE, size: 18, color: '000000', space: 2 } }
   return [
     new Paragraph({

@@ -348,6 +348,9 @@ export const anomaliaDe = (r: Relatorio, e: EquipRel): Anomalia => r.anomalias[e
 /** Texto final de um eixo: padrão + o que o técnico escreveu. */
 export const juntar = (...partes: string[]) => partes.map((p) => p.trim()).filter(Boolean).join(' ')
 
+/** Situação/recomendação no relatório: o texto do técnico começa numa linha nova. */
+export const juntarParagrafo = (...partes: string[]) => partes.map((p) => p.trim()).filter(Boolean).join('\n')
+
 // ---------- histórico ----------
 export const MESES_QUADRO_PADRAO = 3
 

@@ -20,7 +20,7 @@ import {
   VAZIO,
   equipamentosAnomalia,
   equipamentosQuadro,
-  juntar,
+  juntarParagrafo,
   linhasExtras,
   textoRelatorio,
   tiposDeFalha,
@@ -194,8 +194,8 @@ function PaginaAnomalia({
   const a = anomaliaDe(r, e)
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
-  const situacao = a.eixos.map((x) => [x.id, x.nome, juntar(x.situacaoPadrao, x.situacaoTecnico)] as const).filter(([, , t]) => t)
-  const recomendacao = a.eixos.map((x) => [x.id, x.nome, juntar(x.recomendacaoPadrao, x.recomendacaoTecnico)] as const).filter(([, , t]) => t)
+  const situacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as const).filter(([, , t]) => t)
+  const recomendacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as const).filter(([, , t]) => t)
   return (
     <section className="pagina pg-anom" data-local={e.local}>
       <div className="anom-logos">

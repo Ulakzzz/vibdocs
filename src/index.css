@@ -1198,6 +1198,7 @@ select option:checked {
 }
 .caixa-modelo p:not(.rot) {
   text-align: justify;
+  white-space: pre-line;
 }
 
 /* ---------- Layout livre das imagens ---------- */

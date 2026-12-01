@@ -17,7 +17,7 @@ import {
   dataPorExtenso,
   equipamentosAnomalia,
   equipamentosQuadro,
-  juntar,
+  juntarParagrafo,
   linhasExtras,
   localizacaoPadrao,
   textoRelatorio,
@@ -333,7 +333,7 @@ function caixaTexto(rotulo: string, linhas: [string, string][], comNome: boolean
   const corpo = linhas
     .map(
       ([nome, t]) =>
-        `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="both"/></w:pPr>${comNome && nome.trim() ? `<w:r>${rpr(true)}<w:t xml:space="preserve">${esc(nome.trim())}: </w:t></w:r>` : ''}<w:r>${rpr(false)}<w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="both"/></w:pPr>${comNome && nome.trim() ? `<w:r>${rpr(true)}<w:t xml:space="preserve">${esc(nome.trim())}: </w:t></w:r>` : ''}${t.split('\n').map((l, i) => `<w:r>${rpr(false)}${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${esc(l)}</w:t></w:r>`).join('')}</w:p>`,
     )
     .join('')
   const borda = (n: string) => `<w:${n} w:val="single" w:sz="8" w:space="0" w:color="000000"/>`
@@ -432,8 +432,8 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
       ),
     )
   }
-  const situacao = a.eixos.map((x) => [x.nome, juntar(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, t]) => t)
-  const recomendacao = a.eixos.map((x) => [x.nome, juntar(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, t]) => t)
+  const situacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, t]) => t)
+  const recomendacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, t]) => t)
   novos.push(ESPACADOR, caixaTexto('Situação:', situacao, true), ESPACADOR, caixaTexto('Recomendação:', recomendacao, recomendacao.length > 1))
   if (a.observacoes?.trim())
     novos.push(ESPACADOR, caixaTexto('Observações adicionais:', a.observacoes.split(/\r?\n/).map((l) => ['', l] as [string, string]), false))
