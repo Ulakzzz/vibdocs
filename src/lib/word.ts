@@ -27,6 +27,7 @@ import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
 import { textoGut } from './gut'
+import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { calcularIndicadores } from './indicadores'
 import { ALTURA_MODELO, graficoTiposFalha, graficosDoMes, LARGURA_MODELO, svgParaPng } from '../report/graficos'
 import {
@@ -265,10 +266,11 @@ async function imagens(r: Relatorio, local: string): Promise<Paragraph> {
   const H = (W * AREA_IMAGENS_MM.a) / AREA_IMAGENS_MM.l
   const EMU = 9525
   const runs: ImageRun[] = []
-  for (const [ordem, img] of a.imagens.entries()) {
+  const imgs = imagensVisiveis(r, a)
+  for (const [ordem, img] of imgs.entries()) {
     const blob = await blobImagem(img.id)
     if (!blob) continue
-    const pos = posicaoLivre(img, a.imagens)
+    const pos = posicaoLivre(img, imgs)
     // caixa inteira (borda + margem + imagem) numa figura só, do tamanho da caixa da prévia
     const cx = { l: (pos.l / 100) * W, a: (pos.a / 100) * H }
     const desenho = await imagemNaCaixa(blob, (cx.l * 25.4) / 96, (cx.a * 25.4) / 96, img.ajuste)
@@ -299,7 +301,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
   const lSev = 2090
-  const linhaGut = textoGut(a)
+  const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
   const campo = (k: string, v: string) => p([t(`${k}:`, { b: true }), t(` ${v}`)], { depois: 150, linha: 230 })
   const topo = new Table({
     width: { size: UTIL, type: WidthType.DXA },
@@ -371,7 +373,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
     caixa('Situação:', situacao, true),
     p([], { depois: 60 }),
     caixa('Recomendação:', recomendacao, recomendacao.length > 1),
-    ...(a.observacoes?.trim() ? [p([], { depois: 60 }), caixa('Observações adicionais:', a.observacoes.split(/\r?\n/).map((l) => ['', l] as [string, string]), false)] : []),
+    ...(secaoLigada(r, 'observacoes') && a.observacoes?.trim() ? [p([], { depois: 60 }), caixa('Observações adicionais:', a.observacoes.split(/\r?\n/).map((l) => ['', l] as [string, string]), false)] : []),
     await imagens(r, local),
   ]
 }
@@ -379,8 +381,8 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
 // ---------- documento ----------
 export async function gerarWord(r: Relatorio): Promise<Blob> {
   const anomalias = equipamentosAnomalia(r)
-  const comInd = r.incluirIndicadores !== false
-  const nDados = comInd ? 4 : 2
+  const num = numeracao(r)
+  const sec = (id: IdSecao) => secaoLigada(r, id)
   const ponto = (s: string) => (s && !/[.!?]$/.test(s) ? `${s}.` : s)
 
   const rosto = [
@@ -390,18 +392,16 @@ export async function gerarWord(r: Relatorio): Promise<Blob> {
   ]
 
   const corrido = (s: string) => s.split(/\r?\n/).map((l) => p([t(l, { pt: 12 })], { depois: 120, align: AlignmentType.JUSTIFIED }))
-  const resumo: Paragraph[] = r.incluirResumo
-    ? [
-        p([t('Resumo', { b: true, pt: 14 })], { quebra: true, depois: 160 }),
-        ...corrido(textoRelatorio(r, 'resumo')),
-        p([t('Definição da atividade', { b: true, pt: 14 })], { antes: 300, depois: 160 }),
-        ...corrido(textoRelatorio(r, 'definicao')),
-      ]
-    : []
-  const condicao: (Paragraph | Table)[] = [titulo(1, 'Condição dos equipamentos da rota', { quebra: true }), legenda(), ...quadro(r)]
+  const resumo: Paragraph[] = [
+    ...(sec('resumo') ? [p([t('Resumo', { b: true, pt: 14 })], { quebra: true, depois: 160 }), ...corrido(textoRelatorio(r, 'resumo'))] : []),
+    ...(sec('definicao')
+      ? [p([t('Definição da atividade', { b: true, pt: 14 })], sec('resumo') ? { antes: 300, depois: 160 } : { quebra: true, depois: 160 }), ...corrido(textoRelatorio(r, 'definicao'))]
+      : []),
+  ]
+  const condicao: (Paragraph | Table)[] = num.quadro ? [titulo(num.quadro, 'Condição dos equipamentos da rota', { quebra: true }), legenda(), ...quadro(r)] : []
 
   const indicadores: (Paragraph | Table)[] = []
-  if (comInd) {
+  if (num.execucao || num.anomaliasInd || sec('tiposFalha')) {
     const g = graficosDoMes(calcularIndicadores(r), r.mesReferencia)
     const l = Math.round(UTIL * PX_TWIP)
     const h = Math.round((l * ALTURA_MODELO) / LARGURA_MODELO)
@@ -410,30 +410,41 @@ export async function gerarWord(r: Relatorio): Promise<Blob> {
         children: [new ImageRun({ type: 'png', data: await svgParaPng(svg, 2, LARGURA_MODELO, ALTURA_MODELO), transformation: { width: l, height: h }, altText: { name: nome, description: nome, title: nome } })],
         spacing: { after: 100 },
       })
-    indicadores.push(
-      titulo(2, 'Índice de execução', { quebra: true }),
-      await fig(g.execucao, 'Índice de execução'),
-      titulo(3, 'Indicadores de anomalia', { antes: 300 }),
-      await fig(g.anomalias, 'Indicador de anomalias'),
-      await fig(g.reincidencia, 'Índice de reincidências'),
-    )
-    const tipos = tiposDeFalha(r)
+    if (num.execucao) indicadores.push(titulo(num.execucao, 'Índice de execução', { quebra: true }), await fig(g.execucao, 'Índice de execução'))
+    if (num.anomaliasInd)
+      indicadores.push(
+        titulo(num.anomaliasInd, 'Indicadores de anomalia', num.execucao ? { antes: 300 } : { quebra: true }),
+        await fig(g.anomalias, 'Indicador de anomalias'),
+        await fig(g.reincidencia, 'Índice de reincidências'),
+      )
+    const tipos = sec('tiposFalha') ? tiposDeFalha(r) : []
     if (tipos.length) indicadores.push(p([], { quebra: true }), await fig(graficoTiposFalha(tipos), 'Tipo de falhas'))
   }
 
   const linha14 = (s: string) => p([t(s, { pt: 14 })], { linha: 300 })
   const sub = (s: string, antes: number) => p([t(s, { b: true, pt: 14 })], { antes, depois: 40 })
-  const dados: (Paragraph | Table)[] = [
-    p([t(`${nDados}.`, { b: true, pt: 14 }), new TextRun({ text: '\t' }), t('Dados operacionais', { b: true, pt: 14 })], { quebra: true, depois: 240 }),
-    sub(`${nDados}.1 Equipamentos utilizados`, 0),
-    ...(r.aparelho !== '' ? [linha14(`Aparelho: ${ponto(r.aparelho || VAZIO)}`)] : []),
-    ...(r.software !== '' ? [linha14(`Software para tratamento dos dados medidos: ${ponto(r.software || VAZIO)}`)] : []),
-    ...(r.plataforma ? [linha14(ponto(`Plataforma Web Dynamox: ${r.plataforma}`))] : []),
-    sub(`${nDados}.2 Equipe Técnica`, 900),
-    linha14(`Técnico responsável pela coleta de dados: ${ponto(r.equipe.coleta || VAZIO)}`),
-    linha14(`Técnico responsável pela análise de dados: ${ponto(r.equipe.analise || VAZIO)}`),
-  ]
-  const selos = [...new Set([r.equipe.seloColeta, r.equipe.seloAnalise].filter(Boolean) as string[])]
+  const nd = num.dados
+  const dados: (Paragraph | Table)[] = nd
+    ? [
+        p([t(`${nd}.`, { b: true, pt: 14 }), new TextRun({ text: '\t' }), t('Dados operacionais', { b: true, pt: 14 })], { quebra: true, depois: 240 }),
+        ...(sec('equipUtilizados')
+          ? [
+              sub(`${nd}.1 Equipamentos utilizados`, 0),
+              ...(r.aparelho !== '' ? [linha14(`Aparelho: ${ponto(r.aparelho || VAZIO)}`)] : []),
+              ...(r.software !== '' ? [linha14(`Software para tratamento dos dados medidos: ${ponto(r.software || VAZIO)}`)] : []),
+              ...(r.plataforma ? [linha14(ponto(`Plataforma Web Dynamox: ${r.plataforma}`))] : []),
+            ]
+          : []),
+        ...(sec('equipe')
+          ? [
+              sub(`${nd}.${sec('equipUtilizados') ? 2 : 1} Equipe Técnica`, sec('equipUtilizados') ? 900 : 0),
+              linha14(`Técnico responsável pela coleta de dados: ${ponto(r.equipe.coleta || VAZIO)}`),
+              linha14(`Técnico responsável pela análise de dados: ${ponto(r.equipe.analise || VAZIO)}`),
+            ]
+          : []),
+      ]
+    : []
+  const selos = nd && sec('equipe') ? [...new Set([r.equipe.seloColeta, r.equipe.seloAnalise].filter(Boolean) as string[])] : []
   if (selos.length) {
     const runs: (ImageRun | TextRun)[] = []
     for (const [i, s] of selos.entries()) {
@@ -447,7 +458,12 @@ export async function gerarWord(r: Relatorio): Promise<Blob> {
     }
     dados.push(new Paragraph({ children: runs, spacing: { before: 200 } }))
   }
-  if (anomalias.length) dados.push(sub(`${nDados + 1}. Anomalias registradas`, selos.length ? 200 : 340), linha14('A seguir as anomalias detectadas nos equipamentos monitorados.'))
+  if (num.anomalias && anomalias.length)
+    dados.push(
+      ...(nd ? [] : [p([], { quebra: true })]),
+      sub(`${num.anomalias}. Anomalias registradas`, selos.length ? 200 : 340),
+      linha14('A seguir as anomalias detectadas nos equipamentos monitorados.'),
+    )
 
   const pagina = {
     size: { width: PAG_L, height: PAG_A },
@@ -467,7 +483,7 @@ export async function gerarWord(r: Relatorio): Promise<Blob> {
     },
     // páginas de anomalia: sem cabeçalho nem rodapé, uma seção por equipamento
     ...(await Promise.all(
-      anomalias.map(async (e) => ({
+      (num.anomalias ? anomalias : []).map(async (e) => ({
         properties: { page: pagina },
         headers: { default: vazioCab },
         footers: { default: vazioRod },

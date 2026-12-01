@@ -9,6 +9,7 @@ import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
 import { ALTURA_MODELO, graficoTiposFalha, LARGURA_MODELO, svgParaPng } from '../report/graficos'
 import { textoGut } from './gut'
+import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { calcularIndicadores } from './indicadores'
 import {
   anomaliaDe,
@@ -392,7 +393,7 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
       if (p && textoP(p).trim() !== nome) trocarTexto(p, nome)
     })
     // linha do GUT logo abaixo do farol (lado oposto à Nota PR)
-    const linhaGut = textoGut(a)
+    const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
     if (linhaGut)
       tbl.after(
         frag(
@@ -445,7 +446,7 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
   const situacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, t]) => t)
   const recomendacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, t]) => t)
   novos.push(ESPACADOR, caixaTexto('Situação:', situacao, true), ESPACADOR, caixaTexto('Recomendação:', recomendacao, recomendacao.length > 1))
-  if (a.observacoes?.trim())
+  if (secaoLigada(r, 'observacoes') && a.observacoes?.trim())
     novos.push(ESPACADOR, caixaTexto('Observações adicionais:', a.observacoes.split(/\r?\n/).map((l) => ['', l] as [string, string]), false))
   for (const n of novos.flatMap((x) => frag(doc, x))) fim.before(n)
 
@@ -453,10 +454,11 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
   const W = (LARGURA_UTIL_DXA / 1440) * 2.54 * EMU_CM
   const H = (W * AREA_IMAGENS_MM.a) / AREA_IMAGENS_MM.l
   const TOPO = 0.15 * EMU_CM
-  for (const [ordem, img] of a.imagens.entries()) {
+  const imgs = imagensVisiveis(r, a)
+  for (const [ordem, img] of imgs.entries()) {
     const blob = await blobImagem(img.id)
     if (!blob) continue
-    const pos = posicaoLivre(img, a.imagens)
+    const pos = posicaoLivre(img, imgs)
     // a caixa inteira (borda + margem + imagem) vira uma figura só, do tamanho da caixa na prévia
     const caixa = { l: (pos.l / 100) * W, a: (pos.a / 100) * H }
     const desenho = await imagemNaCaixa(blob, caixa.l / 36000, caixa.a / 36000, img.ajuste)
@@ -483,8 +485,16 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
   const pData = acharP(els(), /^\s*[^,\d]+,\s*\d{1,2}\s+de\s+\p{L}+\s+de\s+\d{4}\s*$/u)
   if (pData) trocarTexto(pData, `${r.cidade ? `${r.cidade}, ` : ''}${dataPorExtenso(r.dataExpedicao).replace(/^0/, '')}`)
 
+  // partes ligadas/desligadas (painel "Conteúdo do relatório")
+  const num = numeracao(r)
+  const sec = (id: IdSecao) => secaoLigada(r, id)
+  const remover = (de: number, ate: number) => {
+    if (de >= 0 && ate > de) for (const e of els().slice(de, ate)) e.remove()
+  }
+  const indice = (re: RegExp) => els().findIndex((e) => re.test(textoP(e)))
+
   // Resumo e Definição da atividade (opcional): numa página própria, antes da seção 1
-  if (r.incluirResumo) {
+  if (sec('resumo') || sec('definicao')) {
     const tit = els().find((e) => /Condi[çc][ãa]o dos equipamentos/i.test(textoP(e)))
     if (tit) {
       const rpr = (b: boolean, pt: number) => `<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${b ? '<w:b/><w:bCs/>' : ''}<w:sz w:val="${pt * 2}"/><w:szCs w:val="${pt * 2}"/></w:rPr>`
@@ -495,7 +505,9 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
           .split(/\r?\n/)
           .map((l) => `<w:p><w:pPr><w:spacing w:after="120"/><w:jc w:val="both"/></w:pPr><w:r>${rpr(false, 12)}<w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`)
           .join('')
-      const xml = titulo('Resumo', true) + corrido(textoRelatorio(r, 'resumo')) + titulo('Definição da atividade', false) + corrido(textoRelatorio(r, 'definicao'))
+      const xml =
+        (sec('resumo') ? titulo('Resumo', true) + corrido(textoRelatorio(r, 'resumo')) : '') +
+        (sec('definicao') ? titulo('Definição da atividade', !sec('resumo')) + corrido(textoRelatorio(r, 'definicao')) : '')
       tit.before(...frag(doc, xml))
       quebraAntes(tit)
     }
@@ -519,22 +531,25 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
   }
 
   // 2 e 3. Indicadores
-  const iExec = els().findIndex((e) => /[ÍI]ndice de execu/i.test(textoP(e)))
-  const iDados = els().findIndex((e) => /Dados operacionais/i.test(textoP(e)))
-  if (r.incluirIndicadores === false && iExec >= 0 && iDados > iExec) {
-    for (const e of els().slice(iExec, iDados)) e.remove()
-    // os títulos 2..5 são numeração automática, mas "4.1", "4.2" e "5." estão digitados no modelo
-    for (const p of els().filter((e) => e.localName === 'p')) {
-      const t = textoP(p)
-      if (/^\s*4\.1\s/.test(t) || /^\s*4\.2\s/.test(t) || /^\s*5\.\s/.test(t)) {
-        const r0 = runsDe(p).find((x) => /4\.[12]|5\./.test(textoRun(x)))
-        if (r0) definirT(r0, textoRun(r0).replace(/^(\s*)4\.([12])/, '$12.$2').replace(/^(\s*)5\./, '$13.'))
-      }
+  if (!num.quadro) {
+    const iC = indice(/Condi[çc][ãa]o dos equipamentos/i)
+    const iP = els().findIndex((e, i) => i > iC && /[ÍI]ndice de execu|Indicadores de anomalia|Dados operacionais/i.test(textoP(e)))
+    remover(iC, iP)
+  }
+  const iExec = indice(/[ÍI]ndice de execu/i)
+  const iDados = indice(/Dados operacionais/i)
+  if (!num.execucao && !num.anomaliasInd) remover(iExec, iDados)
+  else {
+    // um só dos dois: tira o outro título com seus gráficos
+    const iInd = indice(/Indicadores de anomalia/i)
+    if (!num.anomaliasInd && iInd > iExec && iDados > iInd) remover(iInd, iDados)
+    if (!num.execucao && iExec >= 0 && iInd > iExec) {
+      remover(iExec, iInd)
+      quebraAntes(els()[iExec])
     }
-  } else {
     await atualizarGraficos(pk, r)
     // 4º gráfico (requisito): tipo de falhas, como figura logo depois do gráfico de reincidências
-    const tipos = tiposDeFalha(r)
+    const tipos = sec('tiposFalha') ? tiposDeFalha(r) : []
     const iDadosAgora = els().findIndex((e) => /Dados operacionais/i.test(textoP(e)))
     const graficos = els().filter((e, i) => (iDadosAgora < 0 || i < iDadosAgora) && todos(e, NS.c, 'chart').length > 0)
     const ultimo = graficos.at(-1)
@@ -605,8 +620,39 @@ export async function gerarWordDoModelo(r: Relatorio, modelo: ArrayBuffer): Prom
     }
   }
 
+  // Dados operacionais: tira 4.1 / 4.2 desligados (e o título, se os dois saírem)
+  {
+    const iEq = indice(/Equipamentos utilizados/i)
+    const iEqp = indice(/Equipe T[ée]cnica/i)
+    const iAn = indice(/Anomalias registradas/i)
+    const fimEquipe = iAn > iEqp ? iAn : els().findIndex((e, i) => i > iEqp && temSecao(e))
+    if (!sec('equipe') && iEqp >= 0) remover(iEqp, fimEquipe)
+    if (!sec('equipUtilizados') && iEq >= 0 && iEqp > iEq) remover(iEq, iEqp)
+    if (!num.dados) {
+      const p = acharP(els(), /Dados operacionais/i)
+      if (p) {
+        const prox = p.nextElementSibling
+        p.remove()
+        if (prox && num.anomalias) quebraAntes(prox)
+      }
+    }
+  }
+  // números digitados no modelo ("4.1", "4.2", "5."): refeitos pelo que ficou ligado
+  {
+    const renumerar = (re: RegExp, novo: string) => {
+      const p = acharP(els(), re)
+      const r0 = p && runsDe(p).find((x) => /\d+\.\d*/.test(textoRun(x)))
+      if (r0) definirT(r0, textoRun(r0).replace(/\d+\.\d*/, novo))
+    }
+    if (num.dados) {
+      renumerar(/^\s*\d+\.\d\s*Equipamentos utilizados/i, `${num.dados}.1`)
+      renumerar(/^\s*\d+\.\d\s*Equipe T[ée]cnica/i, `${num.dados}.${sec('equipUtilizados') ? 2 : 1}`)
+    }
+    if (num.anomalias) renumerar(/^\s*\d+\.\s*Anomalias registradas/i, `${num.anomalias}.`)
+  }
+
   // 5. Anomalias: cada bloco do modelo vai do logo até o parágrafo com a quebra de seção
-  const anomalias = equipamentosAnomalia(r)
+  const anomalias = num.anomalias ? equipamentosAnomalia(r) : []
   {
     const l = els()
     const iAnom = l.findIndex((e) => /Anomalias registradas/i.test(textoP(e)))

@@ -156,6 +156,8 @@ export interface Relatorio {
   foraDaAnalise?: string[]
   /** Seções "Resumo" e "Definição da atividade" (textos padrão em Cadastros, ajustáveis por relatório) */
   incluirResumo?: boolean
+  /** Partes do relatório ligadas/desligadas (ver secoes.ts); ausente = padrão */
+  secoes?: Partial<Record<import('./secoes').IdSecao, boolean>>
   resumo?: string
   definicao?: string
   /** Linha "Diagnóstico" na página de anomalia (condição normal / alerta / alarme) */

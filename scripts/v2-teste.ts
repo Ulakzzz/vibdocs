@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as rel from '../src/lib/relatorio'
 import * as gut from '../src/lib/gut'
 import * as herdar from '../src/lib/herdar'
+import * as secoes from '../src/lib/secoes'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -75,6 +76,31 @@ caso('herdarAnomalias: copia só equipamentos do mês novo, sem sobrescrever', (
   const r3 = herdar.herdarAnomalias(jaPreenchido, anterior, true)
   assert.equal(r3.copiadas, 1)
   assert.equal(r3.relatorio.anomalias.A.eixos[0].situacaoTecnico, 'Velho A')
+})
+
+caso('secaoLigada: padrão ligado; resumo segue incluirResumo', () => {
+  const r = {} as rel.Relatorio
+  assert.equal(secoes.secaoLigada(r, 'tendencia'), true)
+  assert.equal(secoes.secaoLigada(r, 'gut'), true)
+  assert.equal(secoes.secaoLigada(r, 'resumo'), false)
+  assert.equal(secoes.secaoLigada({ incluirResumo: true } as rel.Relatorio, 'resumo'), true)
+  assert.equal(secoes.secaoLigada({ incluirResumo: true, secoes: { resumo: false } } as rel.Relatorio, 'resumo'), false)
+  assert.equal(secoes.secaoLigada({ secoes: { execucao: false } } as rel.Relatorio, 'execucao'), false)
+})
+
+caso('imagensVisiveis: tira só as imagens das seções desligadas', () => {
+  const img = (id: string, slot: rel.Slot) => ({ id, slot, nome: id, ajuste: 'conter' as const })
+  const a = { imagens: [img('t', 'tendencia'), img('e', 'espectro'), img('f', 'foto')] } as unknown as rel.Anomalia
+  assert.deepEqual(secoes.imagensVisiveis({ secoes: { tendencia: false } } as rel.Relatorio, a).map((x) => x.id), ['e', 'f'])
+  assert.deepEqual(secoes.imagensVisiveis({} as rel.Relatorio, a).map((x) => x.id), ['t', 'e', 'f'])
+})
+
+caso('numeracao dos títulos acompanha as seções ligadas', () => {
+  assert.deepEqual(secoes.numeracao({} as rel.Relatorio), { quadro: 1, execucao: 2, anomaliasInd: 3, dados: 4, anomalias: 5 })
+  assert.deepEqual(secoes.numeracao({ secoes: { execucao: false } } as rel.Relatorio), { quadro: 1, anomaliasInd: 2, dados: 3, anomalias: 4 })
+  assert.deepEqual(secoes.numeracao({ incluirIndicadores: false } as rel.Relatorio), { quadro: 1, dados: 2, anomalias: 3 })
+  assert.deepEqual(secoes.numeracao({ secoes: { quadro: false, equipUtilizados: false, equipe: false } } as rel.Relatorio), { execucao: 1, anomaliasInd: 2, anomalias: 3 })
+  assert.equal(secoes.secaoLigada({ incluirIndicadores: false } as rel.Relatorio, 'tiposFalha'), false)
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

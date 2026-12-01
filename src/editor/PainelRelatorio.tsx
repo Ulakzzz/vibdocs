@@ -14,6 +14,8 @@ import {
 } from '../lib/relatorio'
 import { btnMini, Campo, Texto, TextoLongo } from './campos'
 import { HerdarMesAnterior } from './HerdarMesAnterior'
+import { ConteudoRelatorio } from './ConteudoRelatorio'
+import { secaoLigada } from '../lib/secoes'
 import { ModeloWord } from './ModeloWord'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
@@ -226,24 +228,12 @@ export function PainelRelatorio({
       </div>
 
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={r.incluirIndicadores !== false}
-          onChange={(e) => set('incluirIndicadores', e.target.checked)}
-        />
-        Incluir página de indicadores (execução, anomalias, reincidência e tipo de falhas)
-      </label>
-
-      <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={!!r.mostrarDiagnostico} onChange={(e) => set('mostrarDiagnostico', e.target.checked)} />
         Mostrar a linha “Diagnóstico” nas páginas de anomalia (condição normal, alerta, alarme)
       </label>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={!!r.incluirResumo} onChange={(e) => set('incluirResumo', e.target.checked)} />
-        Incluir as seções “Resumo” e “Definição da atividade”
-      </label>
-      {r.incluirResumo && (
+      <ConteudoRelatorio r={r} atualizar={atualizar} />
+      {(secaoLigada(r, 'resumo') || secaoLigada(r, 'definicao')) && (
         <div className="grid gap-3">
           <Campo rotulo="Resumo" dica="Vazio = texto padrão (Cadastros › Textos do relatório).">
             <TextoLongo valor={r.resumo ?? ''} placeholder={textoRelatorio(r, 'resumo')} mudar={(v) => set('resumo', v)} linhas={4} />

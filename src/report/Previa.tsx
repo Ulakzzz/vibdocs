@@ -6,6 +6,7 @@ import { memo, useLayoutEffect, useRef } from 'react'
 import { CONDICOES, severidade } from '../lib/condicao'
 import { mesCurto } from '../lib/historico'
 import { textoGut } from '../lib/gut'
+import { imagensVisiveis, numeracao, secaoLigada } from '../lib/secoes'
 import { calcularIndicadores } from '../lib/indicadores'
 import type { VisualModelo } from '../lib/modelo'
 import { AreaLivre } from './AreaLivre'
@@ -195,7 +196,8 @@ function PaginaAnomalia({
   const a = anomaliaDe(r, e)
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
-  const linhaGut = textoGut(a)
+  const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
+  const visiveis = imagensVisiveis(r, a)
   const situacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as const).filter(([, , t]) => t)
   const recomendacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as const).filter(([, , t]) => t)
   return (
@@ -263,7 +265,7 @@ function PaginaAnomalia({
           </p>
         ))}
       </div>
-      {a.observacoes?.trim() && (
+      {secaoLigada(r, 'observacoes') && a.observacoes?.trim() && (
         <div className="caixa-modelo">
           <p className="rot">Observações adicionais:</p>
           {a.observacoes.split(/\r?\n/).map((l, i) => (
@@ -272,8 +274,13 @@ function PaginaAnomalia({
         </div>
       )}
       <AreaLivre
-        imagens={a.imagens}
-        editar={editarImagens && a.layoutImagens === 'livre' ? (imgs) => editarImagens(e.local, imgs) : undefined}
+        imagens={visiveis}
+        editar={
+          editarImagens && a.layoutImagens === 'livre'
+            ? // as imagens escondidas (seção desligada) continuam na anomalia
+              (imgs) => editarImagens(e.local, [...imgs, ...a.imagens.filter((x) => !imgs.some((y) => y.id === x.id) && !visiveis.includes(x))])
+            : undefined
+        }
       />
     </section>
   )
@@ -290,9 +297,9 @@ export const Previa = memo(function Previa({
   visual?: VisualModelo
 }) {
   const anomalias = equipamentosAnomalia(r)
-  const comIndicadores = r.incluirIndicadores !== false
-  const nDados = comIndicadores ? 4 : 2
-  const g = comIndicadores ? graficosDoMes(calcularIndicadores(r), r.mesReferencia, v?.graficos) : undefined
+  const num = numeracao(r)
+  const sec = (id: Parameters<typeof secaoLigada>[1]) => secaoLigada(r, id)
+  const g = sec('execucao') || sec('anomaliasInd') || sec('tiposFalha') ? graficosDoMes(calcularIndicadores(r), r.mesReferencia, v?.graficos) : undefined
   const tipos = tiposDeFalha(r)
   const selos = [...new Set([r.equipe.seloColeta, r.equipe.seloAnalise].filter(Boolean) as string[])]
   const plataforma = r.plataforma === undefined ? v?.plataforma : r.plataforma ? `Plataforma Web Dynamox: ${r.plataforma}` : undefined
@@ -300,7 +307,7 @@ export const Previa = memo(function Previa({
 
   return (
     <div className="previa">
-      {v?.capa && (
+      {v?.capa && sec('capa') && (
         <section className="pagina pg-capa">
           <img src={v.capa} alt="Capa" />
         </section>
@@ -320,18 +327,18 @@ export const Previa = memo(function Previa({
       </Moldura>
 
       {/* Resumo e Definição da atividade (opcional) */}
-      {r.incluirResumo && (
+      {(sec('resumo') || sec('definicao')) && (
         <Moldura r={r} v={v} classe="pg-dados">
-          <h3 className="!mt-0">Resumo</h3>
-          {textoRelatorio(r, 'resumo')
+          {sec('resumo') && <h3 className="!mt-0">Resumo</h3>}
+          {sec('resumo') && textoRelatorio(r, 'resumo')
             .split(/\r?\n/)
             .map((l, i) => (
               <p key={i} className="texto-corrido">
                 {l}
               </p>
             ))}
-          <h3>Definição da atividade</h3>
-          {textoRelatorio(r, 'definicao')
+          {sec('definicao') && <h3 className={sec('resumo') ? '' : '!mt-0'}>Definição da atividade</h3>}
+          {sec('definicao') && textoRelatorio(r, 'definicao')
             .split(/\r?\n/)
             .map((l, i) => (
               <p key={i} className="texto-corrido">
@@ -342,57 +349,78 @@ export const Previa = memo(function Previa({
       )}
 
       {/* 1. Condição dos equipamentos */}
-      <Moldura r={r} v={v}>
-        <Titulo n={1}>Condição dos equipamentos da rota</Titulo>
-        <LegendaCondicoes v={v} />
-        <Quadro r={r} />
-      </Moldura>
-
-      {/* 2 e 3. Indicadores */}
-      {g && (
+      {num.quadro && (
         <Moldura r={r} v={v}>
-          <Titulo n={2}>Índice de execução</Titulo>
-          {/* SVG gerado pelo próprio VibDocs (textos escapados) */}
-          <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.execucao }} />
-          <Titulo n={3}>Indicadores de anomalia</Titulo>
-          <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.anomalias }} />
-          <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.reincidencia }} />
+          <Titulo n={num.quadro}>Condição dos equipamentos da rota</Titulo>
+          <LegendaCondicoes v={v} />
+          <Quadro r={r} />
         </Moldura>
       )}
-      {g && tipos.length > 0 && (
+
+      {/* 2 e 3. Indicadores */}
+      {g && (num.execucao || num.anomaliasInd) && (
+        <Moldura r={r} v={v}>
+          {num.execucao && (
+            <>
+              <Titulo n={num.execucao}>Índice de execução</Titulo>
+              {/* SVG gerado pelo próprio VibDocs (textos escapados) */}
+              <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.execucao }} />
+            </>
+          )}
+          {num.anomaliasInd && (
+            <>
+              <Titulo n={num.anomaliasInd}>Indicadores de anomalia</Titulo>
+              <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.anomalias }} />
+              <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: g.reincidencia }} />
+            </>
+          )}
+        </Moldura>
+      )}
+      {g && sec('tiposFalha') && tipos.length > 0 && (
         <Moldura r={r} v={v}>
           <div className="grafico-modelo" dangerouslySetInnerHTML={{ __html: graficoTiposFalha(tipos) }} />
         </Moldura>
       )}
 
-      {/* 4. Dados operacionais, equipe e 5. Anomalias */}
-      <Moldura r={r} v={v} classe="pg-dados">
-        <Titulo n={nDados}>Dados operacionais</Titulo>
-        <h3>{nDados}.1 Equipamentos utilizados</h3>
-        {r.aparelho !== '' && <p>Aparelho: {ponto(r.aparelho || VAZIO)}</p>}
-        {r.software !== '' && <p>Software para tratamento dos dados medidos: {ponto(r.software || VAZIO)}</p>}
-        {plataforma && <p>{ponto(plataforma)}</p>}
-        <h3 className="mt-[17mm]">{nDados}.2 Equipe Técnica</h3>
-        <p>Técnico responsável pela coleta de dados: {ponto(r.equipe.coleta || VAZIO)}</p>
-        <p>Técnico responsável pela análise de dados: {ponto(r.equipe.analise || VAZIO)}</p>
-        {selos.length > 0 && (
-          <div className="selos">
-            {selos.map((s) => (
-              <img key={s.slice(-40)} src={s} alt="Selo de certificação" />
-            ))}
-          </div>
-        )}
-        {anomalias.length > 0 && (
-          <>
-            <h3 className={selos.length ? 'mt-[3mm]' : 'mt-[6mm]'}>{nDados + 1}. Anomalias registradas</h3>
-            <p>A seguir as anomalias detectadas nos equipamentos monitorados.</p>
-          </>
-        )}
-      </Moldura>
+      {/* Dados operacionais, equipe e anomalias */}
+      {(num.dados || (num.anomalias && anomalias.length > 0)) && (
+        <Moldura r={r} v={v} classe="pg-dados">
+          {num.dados && <Titulo n={num.dados}>Dados operacionais</Titulo>}
+          {num.dados && sec('equipUtilizados') && (
+            <>
+              <h3>{num.dados}.1 Equipamentos utilizados</h3>
+              {r.aparelho !== '' && <p>Aparelho: {ponto(r.aparelho || VAZIO)}</p>}
+              {r.software !== '' && <p>Software para tratamento dos dados medidos: {ponto(r.software || VAZIO)}</p>}
+              {plataforma && <p>{ponto(plataforma)}</p>}
+            </>
+          )}
+          {num.dados && sec('equipe') && (
+            <>
+              <h3 className={sec('equipUtilizados') ? 'mt-[17mm]' : ''}>
+                {num.dados}.{sec('equipUtilizados') ? 2 : 1} Equipe Técnica
+              </h3>
+              <p>Técnico responsável pela coleta de dados: {ponto(r.equipe.coleta || VAZIO)}</p>
+              <p>Técnico responsável pela análise de dados: {ponto(r.equipe.analise || VAZIO)}</p>
+              {selos.length > 0 && (
+                <div className="selos">
+                  {selos.map((s) => (
+                    <img key={s.slice(-40)} src={s} alt="Selo de certificação" />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {num.anomalias && anomalias.length > 0 && (
+            <>
+              <h3 className={selos.length && sec('equipe') ? 'mt-[3mm]' : 'mt-[6mm]'}>{num.anomalias}. Anomalias registradas</h3>
+              <p>A seguir as anomalias detectadas nos equipamentos monitorados.</p>
+            </>
+          )}
+        </Moldura>
+      )}
 
-      {anomalias.map((e) => (
-        <PaginaAnomalia key={e.local} r={r} local={e.local} v={v} editarImagens={editarImagens} />
-      ))}
+      {num.anomalias &&
+        anomalias.map((e) => <PaginaAnomalia key={e.local} r={r} local={e.local} v={v} editarImagens={editarImagens} />)}
     </div>
   )
 })
