@@ -26,6 +26,7 @@ import {
 import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
+import { textoGut } from './gut'
 import { calcularIndicadores } from './indicadores'
 import { ALTURA_MODELO, graficoTiposFalha, graficosDoMes, LARGURA_MODELO, svgParaPng } from '../report/graficos'
 import {
@@ -298,6 +299,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
   const lSev = 2090
+  const linhaGut = textoGut(a)
   const campo = (k: string, v: string) => p([t(`${k}:`, { b: true }), t(` ${v}`)], { depois: 150, linha: 230 })
   const topo = new Table({
     width: { size: UTIL, type: WidthType.DXA },
@@ -341,6 +343,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
                     }),
                 ),
               }),
+              ...(linhaGut ? [p([t(linhaGut, { b: true, pt: 9 })], { align: AlignmentType.RIGHT, antes: 120 })] : []),
             ],
           }),
         ],

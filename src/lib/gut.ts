@@ -60,6 +60,13 @@ export function calcularGut(g: Gut, criterios?: CriteriosGut): ResultadoGut {
   return { valor, bruto, prioridade: 'Sem nota PR', prazoDias: null, situacao: 'Pré-alerta', notaPR: false }
 }
 
+/** Linha do GUT no relatório: "GUT (Motivo) (G:3) x (U:4) x (T:5) = 60" (produto G×U×T, sem o fator de criticidade). */
+export function textoGut(a: Anomalia): string | undefined {
+  const g = a.gut
+  if (!g?.modo?.trim()) return undefined
+  return `GUT (${g.modo.trim()}) (G:${g.g}) x (U:${g.u}) x (T:${g.t}) = ${g.g * g.u * g.t}`
+}
+
 /** Conclusão desejada (prazo do laudo): data da coleta + prazo da faixa do GUT. */
 export function conclusaoDesejada(r: Relatorio, a: Anomalia, criterios?: CriteriosGut): Date | undefined {
   if (!a.gut?.modo) return undefined

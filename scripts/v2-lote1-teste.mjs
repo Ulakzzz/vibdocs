@@ -1,0 +1,62 @@
+// Teste de ponta a ponta do lote 1 da v2 na demonstração. Uso: node scripts/v2-lote1-teste.mjs [url] [pasta-quadros]
+import { chromium } from 'playwright-core'
+
+const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const pasta = process.argv[3]
+const nav = await chromium.launch({ channel: 'msedge' })
+const pg = await (await nav.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 1000 } })).newPage()
+const erros = []
+pg.on('pageerror', (e) => erros.push(e.message))
+let falhas = 0
+const confere = (ok, msg) => {
+  console.log(`${ok ? 'ok   ' : 'FALHA'} ${msg}`)
+  if (!ok) falhas++
+}
+const foto = async (nome) => pasta && pg.screenshot({ path: `${pasta}/${nome}.png` })
+
+await pg.goto(url)
+await pg.waitForSelector('.so-impressao .pagina', { state: 'attached', timeout: 20000 })
+await pg.getByRole('tab', { name: /^Anomalias/ }).click()
+
+// --- GUT (tarefas 2 e 3) ---
+await pg.locator('section.gut').first().waitFor()
+const calc = pg.getByRole('button', { name: 'Calcular GUT' })
+if (await calc.count()) await calc.first().click()
+await pg.getByRole('button', { name: /Modo de falha/ }).first().click()
+await pg.locator('li[role=option]', { hasText: 'Desalinhamento' }).first().click()
+for (const [grupo, n] of [['G', '3'], ['U', '4'], ['T', '5']])
+  await pg.getByRole('radiogroup', { name: grupo, exact: true }).getByRole('radio', { name: n, exact: true }).click()
+await pg.waitForTimeout(600)
+const linhas = await pg.locator('.so-impressao .anom-gut').allInnerTexts()
+confere(linhas.includes('GUT (Desalinhamento) (G:3) x (U:4) x (T:5) = 60'), `linha do GUT na prévia: ${JSON.stringify(linhas)}`)
+await foto('v2-gut')
+// a mesma linha no Word exportado
+const textoDoWord = async () => {
+  const espera = pg.waitForEvent('download', { timeout: 60000 })
+  await pg.getByRole('button', { name: 'Exportar Word' }).click()
+  const semModelo = pg.getByRole('button', { name: 'Exportar no layout padrão' })
+  if (await semModelo.waitFor({ timeout: 2500 }).then(() => true, () => false)) await semModelo.click()
+  const dl = await espera
+  const JSZip = (await import('jszip')).default
+  const zip = await JSZip.loadAsync(await (await import('node:fs/promises')).readFile(await dl.path()))
+  return (await zip.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '')
+}
+const docx = await textoDoWord()
+confere(docx.includes('GUT (Desalinhamento) (G:3) x (U:4) x (T:5) = 60'), 'linha do GUT no Word')
+
+if (process.argv.includes('--ordem')) {
+  // tarefa 3: GUT depois de "Observações adicionais"; balão ao passar o mouse
+  const ordem = await pg.evaluate(() => {
+    const obs = [...document.querySelectorAll('label, span, p')].find((x) => /Observações adicionais/.test(x.textContent ?? ''))
+    const gut = document.querySelector('section.gut')
+    return obs && gut ? !!(obs.compareDocumentPosition(gut) & Node.DOCUMENT_POSITION_FOLLOWING) : null
+  })
+  confere(ordem === true, 'GUT vem depois de Observações adicionais')
+  await pg.getByRole('radiogroup', { name: 'G', exact: true }).getByRole('radio', { name: '2', exact: true }).hover()
+  await pg.waitForTimeout(300)
+  confere(await pg.locator('.gut-balao:visible').count() > 0, 'balão com o critério ao passar o mouse')
+}
+
+confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
+await nav.close()
+process.exit(falhas ? 1 : 0)

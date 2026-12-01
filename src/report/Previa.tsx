@@ -5,6 +5,7 @@
 import { memo, useLayoutEffect, useRef } from 'react'
 import { CONDICOES, severidade } from '../lib/condicao'
 import { mesCurto } from '../lib/historico'
+import { textoGut } from '../lib/gut'
 import { calcularIndicadores } from '../lib/indicadores'
 import type { VisualModelo } from '../lib/modelo'
 import { AreaLivre } from './AreaLivre'
@@ -194,6 +195,7 @@ function PaginaAnomalia({
   const a = anomaliaDe(r, e)
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
+  const linhaGut = textoGut(a)
   const situacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as const).filter(([, , t]) => t)
   const recomendacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as const).filter(([, , t]) => t)
   return (
@@ -229,16 +231,19 @@ function PaginaAnomalia({
             </p>
           ))}
         </div>
-        <table className="anom-sev">
-          <tbody>
-            {rot.severidades.map((s, i) => (
-              <tr key={s}>
-                <td className="caixinha" style={{ background: sev === SEV[i] ? SEV_COR[SEV[i]] : '#fff' }} />
-                <td className="rotulo">{s}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="anom-direita">
+          <table className="anom-sev">
+            <tbody>
+              {rot.severidades.map((s, i) => (
+                <tr key={s}>
+                  <td className="caixinha" style={{ background: sev === SEV[i] ? SEV_COR[SEV[i]] : '#fff' }} />
+                  <td className="rotulo">{s}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {linhaGut && <p className="anom-gut">{linhaGut}</p>}
+        </div>
       </div>
       <div className="caixa-modelo">
         <p className="rot">Situação:</p>
