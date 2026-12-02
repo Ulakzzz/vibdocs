@@ -40,7 +40,11 @@ const SECOES: Secao[] = [
       <>
         <Passos
           itens={[
-            <>No <b>Início</b>, clique na usina. Escolha o mês e a área (sigla) no topo da tela.</>,
+            <>
+              No <b>Início</b>, clique na usina. Abre primeiro a <b>visão da usina</b>: cada área do mês com o status do relatório (Falta, Rascunho,
+              Em revisão, Emitido), anomalias, alarmes e quem está nela, mais os gráficos de anomalias por mês e de condição dos equipamentos.
+              Clique na área (ou escolha a sigla no topo) para abrir o relatório; o botão <b>Visão da usina</b> volta para o resumo.
+            </>,
             <>
               O VibDocs lê a planilha de controle do mês e monta o relatório: equipamentos, condições e o histórico dos meses anteriores. Se a área
               já tem rascunho, ele abre de onde parou.
