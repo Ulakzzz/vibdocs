@@ -25,7 +25,7 @@ const SECOES: Secao[] = [
         <Passos
           itens={[
             <>Abra o OneDrive e confira que a pasta “Integração de Dados Pruftechnik MGS VSB – Documentos” está sincronizada.</>,
-            <>No VibDocs, clique em <b>Escolher pasta</b> e selecione essa pasta. O navegador pede permissão: clique em <b>Permitir</b>.</>,
+            <>No VibDocs, clique em <b>Escolher pasta</b> e selecione essa pasta. O navegador pede permissão: clique em <b>Permitir</b>. Nas próximas vezes, clique em <b>Abrir Integração de Dados</b>.</>,
             <>Escolha seu nome e digite a senha. Primeira vez? Clique em <b>Criar conta</b>: a conta fica aguardando até o administrador aprovar.</>,
           ]}
         />
@@ -69,7 +69,7 @@ const SECOES: Secao[] = [
             </>,
             <>
               Na aba <b>Anomalias</b>, escolha o equipamento à esquerda. No topo aparece a <b>nota do equipamento</b>, se houver (o que a equipe já
-              sabe dele). Use “Adicionar nota” para registrar algo que o próximo técnico precisa saber.
+              sabe dele). Use <b>+ Adicionar nota do equipamento</b> para registrar algo que o próximo técnico precisa saber.
             </>,
             <>
               Data da medição: com o equipamento vinculado ao banco do Omnitrend, ela vem sozinha da última coleta (selo <b>do banco</b>). Digite
@@ -99,7 +99,7 @@ const SECOES: Secao[] = [
           itens={[
             <>
               O rascunho é <b>salvo sozinho</b> 1,5 s depois de cada alteração, no navegador e na pasta do SharePoint (o ponto verde no topo mostra
-              “salvo”). Ctrl+Z desfaz.
+              “Salvo às …”). Ctrl+Z desfaz.
             </>,
             <>
               Na aba <b>Relatório</b>, em <b>Conteúdo do relatório</b>, desmarque o que não deve sair (gráficos de tendência, indicadores de
@@ -110,7 +110,8 @@ const SECOES: Secao[] = [
               arquivo sai no layout do modelo.
             </>,
             <>
-              Mude o status para <b>Emitido</b> ao enviar. O arquivo fica guardado em VibDocs/emitidos no SharePoint.
+              Ao exportar (PDF ou Word), o status passa sozinho para <b>Emitido</b> (dá para voltar no seletor de status no topo). O Word exportado
+              também fica guardado em VibDocs/emitidos/usina/ano/mês no SharePoint; o PDF fica onde você salvar na janela de impressão.
             </>,
           ]}
         />
@@ -134,7 +135,8 @@ const SECOES: Secao[] = [
               leva o gráfico para a anomalia.
             </>,
             <>
-              <b>Vincule</b> cada TAG da planilha à máquina do banco uma vez: depois disso a data da medição e os gráficos vêm sozinhos.
+              Para <b>vincular</b> uma TAG, clique em <b>Banco</b> na linha do equipamento (aba Equipamentos ou página da anomalia), escolha a máquina
+              na árvore e confirme <b>Vincular</b>. Depois disso a data da medição e os gráficos vêm sozinhos.
             </>,
           ]}
         />
@@ -162,12 +164,12 @@ const SECOES: Secao[] = [
         <Passos
           itens={[
             <>
-              Menu da conta (bolinha com a inicial) › <b>Usuários e acesso</b>: aprove contas novas, escolha o papel (Administrador, Editor, Leitor)
+              Menu da conta (bolinha com a inicial) › <b>Usuários e acesso</b>: aprove contas novas, escolha o papel (Administrador, Editor, Editor (revisor), Leitor)
               e as usinas de cada pessoa.
             </>,
             <>
-              <b>Cadastros</b>: critérios do GUT, textos padrão, nomes do farol, textos do relatório, equipamentos (nome, localização, foto e nota)
-              e os links dos fluxos.
+              <b>Cadastros</b>: critérios do GUT, textos padrão, nomes do farol, textos do relatório, equipamentos (nome, localização, foto e nota),
+              avisos no Teams e fluxos.
             </>,
             <>
               <b>Atualizar dados</b> (no Início): abre os fluxos do Power Automate que copiam os bancos e as planilhas das usinas. Clique em
@@ -226,7 +228,7 @@ export function Ajuda() {
         </nav>
         <div className="space-y-6">
           {SECOES.map((s, i) => (
-            <section key={s.id} id={`ajuda-${s.id}`} className="cartao-inicio ajuda-secao" aria-labelledby={`ajuda-t-${s.id}`}>
+            <section key={s.id} id={`ajuda-${s.id}`} tabIndex={-1} className="cartao-inicio ajuda-secao" aria-labelledby={`ajuda-t-${s.id}`}>
               <h2 id={`ajuda-t-${s.id}`} className="titulo text-xl">
                 <span className="text-cinza">{i + 1}.</span> {s.titulo}
               </h2>

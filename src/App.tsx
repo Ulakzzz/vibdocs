@@ -48,7 +48,7 @@ import { guardarImagem } from './lib/imagens'
 import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
-import { TelaHistorico } from './historico/TelaHistorico'
+import { TelaHistorico, type PedidoHistorico } from './historico/TelaHistorico'
 import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
@@ -148,7 +148,11 @@ export default function App() {
     return () => removeEventListener('vibdocs:banco', pedido)
   }, [])
   // página do Histórico preditivo: busca pedida (ex.: pelo botão da anomalia)
-  const [buscaHP, setBuscaHP] = useState<{ busca: string; sugestoes: string[]; n: number }>({ busca: '', sugestoes: [], n: 0 })
+  const [buscaHP, setBuscaHP] = useState<PedidoHistorico>({ busca: '', sugestoes: [], n: 0 })
+  const [historicoAberto, setHistoricoAberto] = useState(false)
+  useEffect(() => {
+    if (tela === 'historico') setHistoricoAberto(true)
+  }, [tela])
   useEffect(() => {
     const pedido = (ev: Event) => {
       const d = (ev as CustomEvent<{ busca: string; sugestoes?: string[] }>).detail
@@ -946,7 +950,12 @@ export default function App() {
             aria-current={tela === 'historico' ? 'page' : undefined}
             title="Histórico preditivo (relatórios antigos)"
             aria-label="Histórico preditivo"
-            onClick={() => comTransicao(() => setTela('historico'))}
+            onClick={() =>
+              comTransicao(() => {
+                setBuscaHP((x) => ({ busca: '', sugestoes: [], n: x.n + 1 })) // botão da barra: site completo
+                setTela('historico')
+              })
+            }
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -1024,6 +1033,11 @@ export default function App() {
           <GerenciarUsuarios repo={repo} usuario={usuario} fechar={() => setJanela(undefined)} />
         )}
 
+        {(historicoAberto || tela === 'historico') && (
+          <main className="min-w-0 flex-1 overflow-hidden" hidden={tela !== 'historico'}>
+            <TelaHistorico pedido={buscaHP} />
+          </main>
+        )}
         {tela === 'cadastros' ? (
           <main className="min-w-0 flex-1 overflow-auto">
             <Cadastros papel={usuario?.papel ?? 'leitor'} raiz={raiz} linhas={linhas} emailUsuario={usuario?.email ?? ''} autor={analista} />
@@ -1036,11 +1050,7 @@ export default function App() {
           <main className="min-w-0 flex-1 overflow-auto">
             <BancoVibracao raiz={raiz} linhas={linhas} usuario={usuario?.nome ?? ''} foco={focoBanco} usina={usina} />
           </main>
-        ) : tela === 'historico' ? (
-          <main className="min-w-0 flex-1 overflow-hidden">
-            <TelaHistorico key={buscaHP.n} buscaInicial={buscaHP.busca} sugestoes={buscaHP.sugestoes} />
-          </main>
-        ) : tela === 'ajuda' ? (
+        ) : tela === 'historico' ? null : tela === 'ajuda' ? (
           <main className="min-w-0 flex-1 overflow-auto">
             <Ajuda />
           </main>
