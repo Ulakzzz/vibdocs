@@ -225,4 +225,15 @@ caso('arquivo só na nuvem vira mensagem clara em português', () => {
   assert.equal(pasta.mensagemLeitura(new Error('Cabeçalho X'), 'a planilha'), 'Cabeçalho X')
 })
 
+await casoAsync('apagar conta: não apaga a própria nem o último admin', async () => {
+  let dados: usuarios.Usuario[] = []
+  const repo = { onde: 'navegador' as const, ler: async () => structuredClone(dados), gravar: async (l: usuarios.Usuario[]) => void (dados = structuredClone(l)) }
+  const adm = await usuarios.criarConta(repo, { nome: 'Raul', email: '', cargo: '', senha: 'segredo1' })
+  const tec = await usuarios.criarConta(repo, { nome: 'Tec', email: '', cargo: '', senha: 'segredo2' })
+  await assert.rejects(usuarios.apagarConta(repo, adm.id, adm.id), /própria/)
+  await usuarios.apagarConta(repo, tec.id, adm.id)
+  assert.equal(dados.length, 1)
+  assert.equal(dados[0].nome, 'Raul')
+})
+
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

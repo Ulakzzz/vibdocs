@@ -121,6 +121,30 @@ export default function App() {
       })
       .catch(() => setTecnicos([]))
   }, [repo, usuario, janela])
+  // administrador: contas novas aguardando aprovação (o arquivo de contas chega pelo OneDrive; relê a cada 2 min)
+  const [aguardando, setAguardando] = useState<string[]>([])
+  const avisados = useRef(new Set<string>())
+  useEffect(() => {
+    if (!repo || usuario?.papel !== 'admin') return setAguardando([])
+    const ver = () =>
+      repo
+        .ler()
+        .then((l) => {
+          const p = l.filter((u) => u.pendente)
+          setAguardando(p.map((u) => u.nome))
+          const novos = p.filter((u) => !avisados.current.has(u.id))
+          novos.forEach((u) => avisados.current.add(u.id))
+          if (novos.length)
+            avisar(`${novos.map((u) => u.nome).join(', ')} criou conta e aguarda sua aprovação (menu da conta › Usuários e acesso).`, 'info', {
+              rotulo: 'Abrir',
+              fazer: () => setJanela('usuarios'),
+            })
+        })
+        .catch(() => {})
+    ver()
+    const t = setInterval(ver, 120_000)
+    return () => clearInterval(t)
+  }, [repo, usuario, janela])
   const analista = usuario ? nomeNoRelatorio(usuario) : ''
   const perfilTecnico: PerfilTecnico | undefined = usuario && {
     nome: analista,
@@ -994,8 +1018,9 @@ export default function App() {
           {usuario && (
             <details className="relative">
               <summary className="trilho-item cursor-pointer list-none" title={usuario.nome}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-sinal text-sm font-bold text-preto">
+                <span className="relative grid h-8 w-8 place-items-center rounded-full bg-sinal text-sm font-bold text-preto">
                   {usuario.nome.trim().charAt(0).toUpperCase()}
+                  {aguardando.length > 0 && <span className="aviso-pendentes" aria-label={`${aguardando.length} conta(s) aguardando aprovação`} />}
                 </span>
               </summary>
               <div className="surgir absolute bottom-0 left-full z-40 ml-3 w-60 rounded-[14px] border border-linha bg-elevada p-1.5 text-sm shadow-[var(--t-sombra)]">
@@ -1014,7 +1039,7 @@ export default function App() {
                     </button>
                     {usuario.papel === 'admin' && (
                       <button className="menu-item" onClick={() => setJanela('usuarios')}>
-                        Usuários e acesso
+                        Usuários e acesso{aguardando.length > 0 && <b className="ml-1 text-amber-700">({aguardando.length} aguardando)</b>}
                       </button>
                     )}
                     <button className="menu-item" onClick={sairDaConta}>

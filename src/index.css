@@ -3182,3 +3182,13 @@ fieldset.somente-leitura {
   font-size: 0.85rem;
   color: var(--color-grafite);
 }
+.aviso-pendentes {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--color-preto);
+  border-radius: 50%;
+  background: #ef4444;
+}

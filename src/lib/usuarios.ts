@@ -211,6 +211,16 @@ export const definirAtivo = (repo: RepoUsuarios, id: string, ativo: boolean) =>
     return { ...u, ativo }
   })
 
+/** Apaga a conta de vez (o administrador confirma duas vezes na tela). Não apaga a própria conta nem o último administrador. */
+export async function apagarConta(repo: RepoUsuarios, id: string, quemApaga: string) {
+  if (id === quemApaga) throw new Error('Não dá para apagar a própria conta.')
+  const lista = await repo.ler()
+  if (!lista.some((u) => u.id === id)) throw new Error('Conta não encontrada.')
+  const depois = lista.filter((u) => u.id !== id)
+  if (!depois.some((u) => u.papel === 'admin' && u.ativo && !u.pendente)) throw new Error('É preciso manter pelo menos um administrador ativo.')
+  await repo.gravar(depois)
+}
+
 /** null = todas as usinas */
 export const definirUsinas = (repo: RepoUsuarios, id: string, usinas: string[] | null) =>
   alterar(repo, id, ({ usinas: _antes, ...u }) => (usinas?.length ? { ...u, usinas } : u))

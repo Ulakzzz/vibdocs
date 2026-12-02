@@ -4,6 +4,7 @@ import { btn, btnMini, btnPri, Campo, Texto } from '../editor/campos'
 import { CamposPerfil } from './CamposPerfil'
 import { USINAS_RELATORIO } from '../lib/relatorio'
 import {
+  apagarConta,
   aprovarConta,
   definirAtivo,
   definirPapel,
@@ -220,6 +221,22 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
                   {u.ativo ? 'Desativar' : 'Reativar'}
                 </button>
                 </span>}
+                {u.id !== usuario.id && (
+                  <button
+                    className={btnMini + ' ml-1 text-red-700'}
+                    title="Apagar a conta de vez"
+                    onClick={() => {
+                      // confirmação dupla: aviso e depois digitar o nome
+                      if (!confirm(`Apagar a conta de ${u.nome}? Não dá para desfazer (a pessoa teria que criar outra conta).`)) return
+                      const nome = prompt(`Para confirmar, digite o nome da conta: ${u.nome}`)
+                      if (nome === null) return
+                      if (nome.trim() !== u.nome) return alert('O nome não confere. Nada foi apagado.')
+                      fazer(() => apagarConta(repo, u.id, usuario.id), `Conta de ${u.nome} apagada.`)
+                    }}
+                  >
+                    Apagar
+                  </button>
+                )}
               </td>
             </tr>
           ))}
