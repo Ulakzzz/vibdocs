@@ -48,6 +48,7 @@ import { guardarImagem } from './lib/imagens'
 import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
+import { PainelUsina } from './inicio/PainelUsina'
 import { TelaHistorico } from './historico/TelaHistorico'
 import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
@@ -164,7 +165,10 @@ export default function App() {
   // depois do login: página inicial (escolha da usina) e só então o editor
   const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios' | 'ajuda'>('inicio')
   // presença e selo da nuvem (pasta VibDocs/sinais)
-  const areaAberta = tela === 'relatorio' ? (rel && !rel.avulso ? rel.sigla : sigla) : ''
+  // página da usina (antes de abrir uma área): mostrada ao abrir a usina pelo início ou pelo botão "Visão da usina"
+  const [verPainel, setVerPainel] = useState(false)
+  const naPaginaDaUsina = tela === 'relatorio' && verPainel && !rel?.avulso
+  const areaAberta = tela === 'relatorio' && !naPaginaDaUsina ? (rel && !rel.avulso ? rel.sigla : sigla) : ''
   const ondeEstou =
     tela === 'relatorio'
       ? areaAberta
@@ -434,7 +438,7 @@ export default function App() {
   // Abre (ou cria) o relatório da área selecionada.
   const relAvulso = !!rel?.avulso
   useEffect(() => {
-    if (!usuario || relAvulso || !sigla || !linhas.length) return
+    if (!usuario || relAvulso || !sigla || !linhas.length || verPainel) return // página da usina: não abre (nem cria) relatório
     let cancelado = false
     executar(async () => {
       if (rel && sujo.current) await salvar(rel)
@@ -474,7 +478,7 @@ export default function App() {
       cancelado = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usina, mesRef, sigla, linhas, raiz, relAvulso, usuario?.id])
+  }, [usina, mesRef, sigla, linhas, raiz, relAvulso, usuario?.id, verPainel])
 
   const fecharAvulso = () =>
     executar(async () => {
@@ -517,6 +521,7 @@ export default function App() {
 
   const novoAvulso = (alvo: string = usina) =>
     executar(async () => {
+      setVerPainel(false)
       if (rel && sujo.current) await salvar(rel)
       const usina = alvo
       const r = novoRelatorio({
@@ -540,13 +545,27 @@ export default function App() {
   const abrirUsina = (u: string) =>
     comTransicao(() => {
       if (!usinaLiberada(u)) return avisar(`Seu acesso não inclui ${u}.`, 'info')
-      if (rel?.avulso) setRel(undefined)
+      void irParaPainel(u)
+    })
+
+  /** Página da usina: salva o relatório aberto (se mudou) e mostra o resumo das áreas. */
+  const irParaPainel = (u: string = usina) =>
+    executar(async () => {
+      if (rel && sujo.current) await salvar(rel)
+      sujo.current = false
+      setRel(undefined)
+      setVerPainel(true)
       setUsina(u)
       setTela('relatorio')
     })
+  const abrirArea = (s: string) => {
+    setSigla(s)
+    setVerPainel(false)
+  }
 
   const continuar = (r: Relatorio) =>
     executar(async () => {
+      setVerPainel(false)
       if (!usinaLiberada(r.usina)) return avisar(`Seu acesso não inclui ${r.usina}.`, 'info')
       if (rel && sujo.current) await salvar(rel)
       sujo.current = false
@@ -1136,10 +1155,15 @@ export default function App() {
                 <Seletor
                   classe="titulo"
                   rotulo="Área"
-                  valor={sigla}
-                  mudar={setSigla}
+                  valor={naPaginaDaUsina ? '' : sigla}
+                  mudar={abrirArea}
                   opcoes={siglas.map(([s, n]) => ({ valor: s, rotulo: s, extra: `(${n})` }))}
                 />
+                {!naPaginaDaUsina && linhas.length > 0 && (
+                  <button className={`${btnFantasma} ml-1`} onClick={() => irParaPainel()}>
+                    Visão da usina
+                  </button>
+                )}
               </nav>
             ) : (
               <div className="flex items-center gap-2">
@@ -1222,7 +1246,9 @@ export default function App() {
             </p>
           )}
 
-          {!rel ? (
+          {naPaginaDaUsina ? (
+            <PainelUsina usina={usina} mesRef={mesRef} linhas={linhas} raiz={raiz} presenca={sinais.outros} abrirArea={abrirArea} />
+          ) : !rel ? (
             <Carregando texto="Carregando o relatório…" />
           ) : (
             <>

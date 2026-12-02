@@ -153,3 +153,54 @@ export async function rascunhosDaPasta(raiz: FileSystemDirectoryHandle, progress
   await andar(base, 0)
   return out
 }
+
+/** Relatórios do mês por sigla para a página da usina: o mais novo entre a pasta e este navegador.
+ *  Sem rascunho = ausente; arquivo ilegível (meio sincronizado, só na nuvem) = 'erro'. */
+export async function relatoriosDoMes(
+  raiz: FileSystemDirectoryHandle | undefined,
+  usina: string,
+  mesRef: string,
+  siglas: string[],
+): Promise<Record<string, Relatorio | 'erro'>> {
+  const [aaaa, mm] = mesRef.split('-')
+  const out: Record<string, Relatorio | 'erro'> = {}
+  await Promise.all(
+    siglas.map(async (sigla) => {
+      const local = await lerLocal(usina, mesRef, sigla).catch(() => undefined)
+      let pasta: Relatorio | 'erro' | undefined
+      if (raiz) {
+        let dir: FileSystemDirectoryHandle | undefined
+        try {
+          dir = await subpasta(raiz, [PASTA_VIBDOCS, 'rascunhos', usina, aaaa, mm, sigla])
+        } catch {
+          dir = undefined // sem rascunho na pasta
+        }
+        let arq: FileSystemFileHandle | undefined
+        try {
+          arq = dir && (await dir.getFileHandle('relatorio.json'))
+        } catch {
+          arq = undefined // pasta da área sem relatorio.json
+        }
+        if (arq)
+          try {
+            pasta = JSON.parse(await (await arq.getFile()).text()) as Relatorio
+          } catch {
+            pasta = 'erro'
+          }
+      }
+      const r = pasta === 'erro' ? (local ?? 'erro') : maisRecente(local, pasta)
+      if (r) out[sigla] = r
+    }),
+  )
+  return out
+}
+
+/** Áreas (siglas) com pasta de rascunho no mês: VibDocs/rascunhos/{Usina}/{AAAA}/{MM}/*. */
+export async function siglasComRascunho(raiz: FileSystemDirectoryHandle, usina: string, mesRef: string): Promise<string[]> {
+  const [aaaa, mm] = mesRef.split('-')
+  try {
+    return (await listar(await subpasta(raiz, [PASTA_VIBDOCS, 'rascunhos', usina, aaaa, mm]))).pastas
+  } catch {
+    return []
+  }
+}
