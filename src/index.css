@@ -3098,3 +3098,27 @@ fieldset.somente-leitura {
   font-size: 0.75rem;
   color: var(--color-grafite);
 }
+.atualizar-dados {
+  position: relative;
+}
+.atualizar-dados-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 20rem;
+  border: 1px solid var(--color-linha);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  padding: 0.85rem 1rem;
+  color: var(--color-texto);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.2);
+}
+.atualizar-dados-link {
+  display: block;
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  font-weight: 600;
+}
+.atualizar-dados-link:hover {
+  background: var(--color-sinal-claro);
+}

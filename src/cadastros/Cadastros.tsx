@@ -12,8 +12,9 @@ import { Abas, btn, btnMini, btnPri, Campo, Texto, TextoLongo } from '../editor/
 import { avisar } from '../ui/Avisos'
 import type { ConfigAvisos } from '../lib/lembretesArquivo'
 import { lerVinculos, type Vinculos } from '../lib/omnitrend/vinculos'
+import { fluxosValidos, type Fluxo } from '../lib/fluxos'
 
-type Aba = 'gut' | 'textos' | 'status' | 'relatorio' | 'equipamentos' | 'avisos'
+type Aba = 'gut' | 'textos' | 'status' | 'relatorio' | 'equipamentos' | 'avisos' | 'fluxos'
 
 export function Cadastros({
   papel,
@@ -53,6 +54,7 @@ export function Cadastros({
             ['relatorio', 'Textos do relatório'],
             ['equipamentos', 'Equipamentos'],
             ['avisos', 'Avisos no Teams'],
+            ['fluxos', 'Fluxos'],
           ]}
         />
       </div>
@@ -63,6 +65,7 @@ export function Cadastros({
         {aba === 'relatorio' && <TabRelatorio pode={editor} />}
         {aba === 'equipamentos' && <TabEquipamentos pode={admin} raiz={raiz} linhas={linhas} autor={autor} />}
         {aba === 'avisos' && <TabAvisos pode={admin} emailUsuario={emailUsuario} />}
+        {aba === 'fluxos' && <TabFluxos pode={admin} />}
       </div>
     </div>
   )
@@ -232,6 +235,45 @@ function TabGut({ pode }: { pode: boolean }) {
             </div>
           </>
         )}
+      </div>
+    </Bloqueado>
+  )
+}
+
+// ---------- fluxos do Power Automate (botão Atualizar dados) ----------
+function TabFluxos({ pode }: { pode: boolean }) {
+  const salvo = useConfig<Fluxo[]>('fluxos')
+  const [lista, setLista] = useState<Fluxo[]>(salvo ?? [])
+  useEffect(() => setLista(salvo ?? []), [salvo])
+  const mudar = (i: number, p: Partial<Fluxo>) => setLista((l) => l.map((f, j) => (j === i ? { ...f, ...p } : f)))
+  const salvar = () => {
+    const ok = fluxosValidos(lista)
+    if (ok.length < lista.filter((f) => f.nome.trim() || f.url.trim()).length) avisar('Algum link não é do Power Automate (make.powerautomate.com) e ficou de fora.', 'info')
+    void salvarConfig('fluxos', ok).then(() => avisar('Fluxos salvos.', 'ok'))
+  }
+  return (
+    <Bloqueado pode={pode}>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button className={btnPri} onClick={salvar}>
+          Salvar fluxos
+        </button>
+        <button className={btn} onClick={() => setLista((l) => [...l, { nome: '', url: '' }])}>
+          Adicionar fluxo
+        </button>
+        <span className="text-xs text-cinza">
+          Aparecem no botão “Atualizar dados” do início. Cole o endereço da página de detalhes do fluxo (onde fica o botão “Executar”).
+        </span>
+      </div>
+      <div className="space-y-3">
+        {lista.map((f, i) => (
+          <div key={i} className="cartao-inicio grid gap-3 md:grid-cols-[16rem_1fr_auto]">
+            <input className="campo" aria-label={`Nome do fluxo ${i + 1}`} placeholder="Ex.: Copiar bancos de dados" value={f.nome} onChange={(e) => mudar(i, { nome: e.target.value })} />
+            <input className="campo" aria-label={`Endereço do fluxo ${i + 1}`} placeholder="https://make.powerautomate.com/…/details" value={f.url} onChange={(e) => mudar(i, { url: e.target.value })} />
+            <button className={`${btnMini} self-start`} onClick={() => setLista((l) => l.filter((_, j) => j !== i))}>
+              Excluir
+            </button>
+          </div>
+        ))}
       </div>
     </Bloqueado>
   )

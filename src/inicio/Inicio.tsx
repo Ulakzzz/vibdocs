@@ -10,6 +10,7 @@ import { equipamentosAnomalia, hojeISO, STATUS_RELATORIO, type Relatorio, type S
 import { btnFantasma } from '../editor/campos'
 import { Contador } from '../ui/Contador'
 import { Ondas } from '../ui/Ondas'
+import { AtualizarDados } from './AtualizarDados'
 
 const DESCRICAO: Record<string, string> = {
   Barreiro: 'Laminação, aciaria e utilidades. Código SIGLA-446V.',
@@ -137,6 +138,8 @@ export function Inicio(p: {
   abrirUsina: (u: string) => void
   continuar: (r: Relatorio) => void
   avulso: (usina: string) => void
+  /** administrador: vê o botão Atualizar dados (fluxos do Power Automate) */
+  admin?: boolean
 }) {
   const [resumos, setResumos] = useState<Record<string, Resumo>>({})
   const [recentes, setRecentes] = useState<Relatorio[]>()
@@ -193,6 +196,11 @@ export function Inicio(p: {
           </h1>
           <p className="mt-2 text-white/70">Qual usina você vai analisar hoje?</p>
         </div>
+        {p.admin && (
+          <div className="absolute top-5 right-5 z-10">
+            <AtualizarDados />
+          </div>
+        )}
         <div className="relative mt-8 grid max-w-xl grid-cols-3 gap-4 text-white">
           <div>
             <b className="titulo-grande block text-3xl">

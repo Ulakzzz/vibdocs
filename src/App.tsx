@@ -1010,6 +1010,7 @@ export default function App() {
               abrirUsina={abrirUsina}
               continuar={continuar}
               avulso={(u) => novoAvulso(u)}
+              admin={usuario?.papel === 'admin'}
             />
           </main>
         ) : (
