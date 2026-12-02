@@ -29,6 +29,7 @@ export function TelaLogin({
 }) {
   const [usuarios, setUsuarios] = useState<Usuario[]>()
   const [modo, setModo] = useState<Modo>('entrar')
+  const [avisoConta, setAvisoConta] = useState('')
   const [id, setId] = useState('')
   const [senha, setSenha] = useState('')
   const [manter, setManter] = useState(true)
@@ -82,7 +83,15 @@ export function TelaLogin({
   const fazerCadastro = () =>
     rodar(async () => {
       if (nova.senha !== nova.confirma) throw new Error('As senhas não conferem.')
-      concluir(await criarConta(repo, { ...nova, ...perfil }))
+      const u = await criarConta(repo, { ...nova, ...perfil })
+      if (u.pendente) {
+        // só entra depois que o administrador aprovar (menu da conta › Usuários)
+        setUsuarios(await repo.ler())
+        setModo('entrar')
+        setAvisoConta(`Conta de ${u.nome} criada. Peça ao administrador para aprovar o seu acesso; depois é só entrar.`)
+        return
+      }
+      concluir(u)
     })
 
   const fazerTroca = () =>
@@ -211,6 +220,7 @@ export function TelaLogin({
         </form>
       )}
 
+      {avisoConta && !erro && <p className="mt-4 rounded-[10px] bg-amber-50 p-3 text-sm text-amber-900" role="status">{avisoConta}</p>}
       {erro && <p className="mt-4 rounded-[10px] bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
 
       <button className={`${btnFantasma} mt-10 -ml-3 text-xs`} onClick={onVoltar}>

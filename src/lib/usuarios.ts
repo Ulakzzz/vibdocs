@@ -13,6 +13,16 @@ export type Papel = 'admin' | 'tecnico' | 'leitor' | 'revisor'
 export const PAPEIS: Record<Papel, string> = { admin: 'Administrador', tecnico: 'Editor', leitor: 'Leitor', revisor: 'Editor (revisor)' }
 export const podeEditar = (p?: Papel) => p === 'admin' || p === 'tecnico' || p === 'revisor'
 
+/** Usinas liberadas para a pessoa; null = todas (administrador, ou nenhuma restrição gravada). */
+export function usinasPermitidas(u?: Pick<Usuario, 'papel' | 'usinas'>): string[] | null {
+  if (!u || u.papel === 'admin' || !u.usinas?.length) return null
+  return u.usinas
+}
+export const podeUsina = (u: Pick<Usuario, 'papel' | 'usinas'> | undefined, usina: string) => {
+  const l = usinasPermitidas(u)
+  return !l || l.includes(usina)
+}
+
 export interface Usuario {
   id: string
   nome: string // nome de exibição (lista de login e menus)
@@ -25,6 +35,10 @@ export interface Usuario {
   selo?: string // selo de certificação (imagem PNG em data URL, já reduzida)
   papel: Papel
   ativo: boolean
+  /** conta criada e ainda não aprovada pelo administrador */
+  pendente?: boolean
+  /** usinas que a pessoa vê e edita; ausente ou vazio = todas (o administrador vê sempre todas) */
+  usinas?: string[]
   salt: string // base64
   hash: string // base64
   iteracoes: number
@@ -131,7 +145,9 @@ export async function criarConta(
     ...limparPerfil(dados),
     // a primeira conta vira administrador
     papel: lista.length === 0 ? 'admin' : 'tecnico',
-    ativo: true,
+    // a primeira conta entra direto; as outras esperam o administrador aprovar
+    ativo: lista.length === 0,
+    ...(lista.length ? { pendente: true } : {}),
     ...(await gerarHash(dados.senha)),
     trocarSenha: false,
     criadoEm: agora,
@@ -143,7 +159,9 @@ export async function criarConta(
 
 export async function entrar(repo: RepoUsuarios, id: string, senha: string): Promise<Usuario> {
   const u = (await repo.ler()).find((x) => x.id === id)
-  if (!u || !u.ativo || !(await conferir(u, senha))) throw new Error('Nome ou senha incorretos.')
+  if (!u || !(await conferir(u, senha))) throw new Error('Nome ou senha incorretos.')
+  if (u.pendente) throw new Error('Sua conta está aguardando a aprovação do administrador.')
+  if (!u.ativo) throw new Error('Nome ou senha incorretos.')
   return u
 }
 
@@ -190,6 +208,12 @@ export const definirAtivo = (repo: RepoUsuarios, id: string, ativo: boolean) =>
     garantirAdminRestante(lista, id, { ativo })
     return { ...u, ativo }
   })
+
+/** null = todas as usinas */
+export const definirUsinas = (repo: RepoUsuarios, id: string, usinas: string[] | null) =>
+  alterar(repo, id, ({ usinas: _antes, ...u }) => (usinas?.length ? { ...u, usinas } : u))
+
+export const aprovarConta = (repo: RepoUsuarios, id: string) => alterar(repo, id, ({ pendente: _p, ...u }) => ({ ...u, ativo: true }))
 
 /** Admin redefine a senha (não há e-mail sem servidor). O usuário troca no próximo login. */
 export const redefinirSenha = (repo: RepoUsuarios, id: string, temporaria: string) =>

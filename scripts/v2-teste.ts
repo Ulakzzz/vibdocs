@@ -7,6 +7,7 @@ import * as secoes from '../src/lib/secoes'
 import * as titulos from '../src/lib/titulosModelo'
 import * as cadastro from '../src/lib/cadastro'
 import * as coletas from '../src/lib/omnitrend/coletas'
+import * as usuarios from '../src/lib/usuarios'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -165,6 +166,43 @@ caso('aplicarColetas: relatório de mês passado não pega coleta posterior', ()
   assert.equal(res.preenchidas, 1)
   assert.equal(res.relatorio.anomalias.A.dataMedicao, '31/10/2026')
   assert.equal(res.relatorio.anomalias.B, undefined)
+})
+
+caso('usinasPermitidas / podeUsina', () => {
+  assert.equal(usuarios.usinasPermitidas({ papel: 'admin', usinas: ['Jeceaba'] }), null)
+  assert.equal(usuarios.usinasPermitidas({ papel: 'tecnico' }), null)
+  assert.equal(usuarios.usinasPermitidas({ papel: 'tecnico', usinas: [] }), null)
+  assert.deepEqual(usuarios.usinasPermitidas({ papel: 'tecnico', usinas: ['Jeceaba'] }), ['Jeceaba'])
+  assert.equal(usuarios.podeUsina({ papel: 'leitor', usinas: ['Jeceaba'] }, 'Barreiro'), false)
+  assert.equal(usuarios.podeUsina({ papel: 'leitor', usinas: ['Jeceaba'] }, 'Jeceaba'), true)
+  assert.equal(usuarios.podeUsina(undefined, 'Barreiro'), true)
+})
+
+async function casoAsync(nome: string, f: () => Promise<void>) {
+  try {
+    await f()
+    ok++
+  } catch (e) {
+    console.error(`FALHOU: ${nome}\n`, e)
+    process.exitCode = 1
+  }
+}
+await casoAsync('contas novas aguardam aprovação; aprovar libera', async () => {
+  let dados: usuarios.Usuario[] = []
+  const repo = { onde: 'navegador' as const, ler: async () => structuredClone(dados), gravar: async (l: usuarios.Usuario[]) => void (dados = structuredClone(l)) }
+  const adm = await usuarios.criarConta(repo, { nome: 'Raul', email: '', cargo: '', senha: 'segredo1' })
+  assert.equal(adm.papel, 'admin')
+  assert.equal(adm.ativo, true)
+  const tec = await usuarios.criarConta(repo, { nome: 'Técnico', email: '', cargo: '', senha: 'segredo2' })
+  assert.equal(tec.ativo, false)
+  assert.equal(tec.pendente, true)
+  await assert.rejects(usuarios.entrar(repo, tec.id, 'segredo2'), /aguardando a aprovação/)
+  await usuarios.aprovarConta(repo, tec.id)
+  assert.equal((await usuarios.entrar(repo, tec.id, 'segredo2')).nome, 'Técnico')
+  await usuarios.definirUsinas(repo, tec.id, ['Jeceaba'])
+  assert.deepEqual(dados.find((u) => u.id === tec.id)?.usinas, ['Jeceaba'])
+  await usuarios.definirUsinas(repo, tec.id, null)
+  assert.equal(dados.find((u) => u.id === tec.id)?.usinas, undefined)
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
