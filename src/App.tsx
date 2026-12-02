@@ -48,7 +48,7 @@ import { guardarImagem } from './lib/imagens'
 import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
-import { HistoricoPreditivo } from './historico/HistoricoPreditivo'
+import { TelaHistorico } from './historico/TelaHistorico'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
@@ -1022,8 +1022,8 @@ export default function App() {
             <BancoVibracao raiz={raiz} linhas={linhas} usuario={usuario?.nome ?? ''} foco={focoBanco} usina={usina} />
           </main>
         ) : tela === 'historico' ? (
-          <main className="min-w-0 flex-1 overflow-auto">
-            <HistoricoPreditivo key={buscaHP.n} buscaInicial={buscaHP.busca} sugestoes={buscaHP.sugestoes} />
+          <main className="min-w-0 flex-1 overflow-hidden">
+            <TelaHistorico key={buscaHP.n} buscaInicial={buscaHP.busca} sugestoes={buscaHP.sugestoes} />
           </main>
         ) : tela === 'inicio' ? (
           <main className="min-w-0 flex-1 overflow-auto">
