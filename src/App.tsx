@@ -39,7 +39,7 @@ import {
 } from './lib/controle'
 import { historicoDemo, linhasDemo } from './lib/demo'
 import { carregarHistoricoPasta, mesDoNome, montarExecucao, montarHistorico, type Execucao, type FonteHistorico, type Historico } from './lib/historico'
-import { escolherPasta, esquecerPasta, navegadorSuportado, pastaLembrada, reconectar } from './lib/pasta'
+import { escolherPasta, esquecerPasta, navegadorSuportado, pastaLembrada, reconectar, mensagemLeitura, soNaNuvem } from './lib/pasta'
 import { guardarModelo, obterModelo, visualDoModelo, type VisualModelo } from './lib/modelo'
 import { rascunhosRecentes } from './lib/rascunho'
 import { lerDaPasta, lerLocal, maisRecente, proximaSequencia, salvarEmitido, salvarLocal, salvarNaPasta } from './lib/rascunho'
@@ -224,7 +224,7 @@ export default function App() {
     try {
       await f()
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setErro((e as Error).message)
+      if ((e as Error).name !== 'AbortError') setErro(mensagemLeitura(e, 'o arquivo'))
     }
   }, [])
 
@@ -240,7 +240,14 @@ export default function App() {
       .then(({ historico, execucao, meses: ms, falhas }) => {
         if (cancelado) return
         setHist({ historico, execucao, fonte: `${ms.length} planilhas de controle de ${usina}` })
-        setCarregandoHist(falhas.length ? `histórico: ${falhas.length} planilha(s) não lida(s)` : '')
+        const naNuvem = falhas.filter((f) => soNaNuvem(new Error(f))).length
+        setCarregandoHist(
+          naNuvem
+            ? `histórico: ${naNuvem} planilha(s) só na nuvem — abra o OneDrive`
+            : falhas.length
+              ? `histórico: ${falhas.length} planilha(s) não lida(s)`
+              : '',
+        )
         if (falhas.length) console.warn('Planilhas não lidas no histórico:', falhas)
       })
       .catch((e) => !cancelado && setCarregandoHist(`histórico indisponível: ${(e as Error).message}`))

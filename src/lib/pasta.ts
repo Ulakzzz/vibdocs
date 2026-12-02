@@ -84,3 +84,15 @@ export async function lerTexto(dir: FileSystemDirectoryHandle, nome: string): Pr
     return undefined
   }
 }
+
+/** Arquivo "só online" do OneDrive com o OneDrive fechado: o Windows não baixa e o navegador não consegue ler. */
+export const soNaNuvem = (e: unknown) =>
+  (e instanceof DOMException && e.name === 'NotReadableError') || /could not be read|NotReadable/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e))
+
+/** Mensagem para quem usa o site: explica o caso "só na nuvem"; os outros erros passam como vieram. */
+export const mensagemLeitura = (e: unknown, oque: string) =>
+  soNaNuvem(e)
+    ? `Não consegui abrir ${oque}: o arquivo está só na nuvem e o OneDrive não está aberto neste computador. Abra o OneDrive (ícone da nuvem na barra de tarefas) e tente de novo. Dica: no Explorador, clique com o botão direito na pasta “Planilhas de Controle Gerencial” › “Sempre manter neste dispositivo”.`
+    : e instanceof Error
+      ? e.message
+      : String(e)

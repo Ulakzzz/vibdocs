@@ -8,6 +8,7 @@ import * as titulos from '../src/lib/titulosModelo'
 import * as cadastro from '../src/lib/cadastro'
 import * as coletas from '../src/lib/omnitrend/coletas'
 import * as usuarios from '../src/lib/usuarios'
+import * as pasta from '../src/lib/pasta'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -213,6 +214,14 @@ await casoAsync('conta pendente não conta como admin nem pode ser reativada sem
   await assert.rejects(usuarios.definirAtivo(repo, pend.id, true), /aprova/i)
   await usuarios.definirPapel(repo, pend.id, 'admin')
   await assert.rejects(usuarios.definirPapel(repo, adm.id, 'tecnico'), /administrador/i)
+})
+
+caso('arquivo só na nuvem vira mensagem clara em português', () => {
+  const e = new DOMException('The requested file could not be read, typically due to permission problems that have occurred after a reference to a file was acquired.', 'NotReadableError')
+  assert.equal(pasta.soNaNuvem(e), true)
+  assert.match(pasta.mensagemLeitura(e, 'a planilha de controle'), /OneDrive/)
+  assert.equal(pasta.soNaNuvem(new Error('Cabeçalho "Local de instalação" não encontrado')), false)
+  assert.equal(pasta.mensagemLeitura(new Error('Cabeçalho X'), 'a planilha'), 'Cabeçalho X')
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
