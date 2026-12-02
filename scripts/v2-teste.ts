@@ -6,6 +6,7 @@ import * as herdar from '../src/lib/herdar'
 import * as secoes from '../src/lib/secoes'
 import * as titulos from '../src/lib/titulosModelo'
 import * as cadastro from '../src/lib/cadastro'
+import * as coletas from '../src/lib/omnitrend/coletas'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -129,6 +130,32 @@ caso('mesclarItem: altera só os campos pedidos da TAG, sobre o cadastro atual',
   const c2 = cadastro.mesclarItem(c1, 'B', { nota: undefined })
   assert.equal(c2.B, undefined)
   assert.equal(atual.A.nome, 'Bomba')
+})
+
+caso('agruparPorBanco: um banco aberto uma vez para várias TAGs', () => {
+  const v = {
+    A: { banco: 'Jeceaba/X.mdb', no: 1, caminho: [], em: '' },
+    B: { banco: 'Jeceaba/X.mdb', no: 2, caminho: [], em: '' },
+    C: { banco: 'Barreiro/Y.mdb', no: 3, caminho: [], em: '' },
+  }
+  const g = coletas.agruparPorBanco(['A', 'B', 'C', 'D'], v)
+  assert.deepEqual([...g.keys()], ['Jeceaba/X.mdb', 'Barreiro/Y.mdb'])
+  assert.deepEqual(g.get('Jeceaba/X.mdb'), [{ tag: 'A', no: 1 }, { tag: 'B', no: 2 }])
+})
+
+caso('aplicarColetas: só preenche data vazia e marca como do banco', () => {
+  const eq = (local: string) => ({ local, descricao: local, condicao: '3' })
+  const r = {
+    equipamentos: [eq('A'), eq('B'), eq('C')],
+    anomalias: { B: { equipamento: 'B', dataMedicao: '01/11/2026', reincidenteDesde: '', notasPR: '', eixos: [], imagens: [] } },
+  } as unknown as rel.Relatorio
+  const res = coletas.aplicarColetas(r, { A: new Date(2026, 10, 20), B: new Date(2026, 10, 21) })
+  assert.equal(res.preenchidas, 1)
+  assert.equal(res.relatorio.anomalias.A.dataMedicao, '20/11/2026')
+  assert.equal(res.relatorio.anomalias.A.dataMedicaoAuto, true)
+  assert.equal(res.relatorio.anomalias.B.dataMedicao, '01/11/2026')
+  assert.equal(res.relatorio.anomalias.B.dataMedicaoAuto, undefined)
+  assert.equal(res.relatorio.anomalias.C, undefined)
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

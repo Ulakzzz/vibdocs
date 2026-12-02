@@ -88,6 +88,8 @@ export interface Anomalia {
   localizacao?: string
   equipamento: string
   dataMedicao: string
+  /** a data veio sozinha da última coleta do banco Omnitrend (some quando o técnico digita) */
+  dataMedicaoAuto?: boolean
   reincidenteDesde: string
   notasPR: string
   eixos: Eixo[]
