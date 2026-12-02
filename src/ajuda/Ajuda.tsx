@@ -157,6 +157,25 @@ const SECOES: Secao[] = [
     ),
   },
   {
+    id: 'equipe',
+    titulo: 'Quem está online e o selo da nuvem',
+    corpo: (
+      <>
+        <p>
+          Nos cartões das usinas aparecem os rostos (iniciais) de quem está com o VibDocs aberto naquela usina. Passe o mouse para ver onde cada
+          pessoa está. Se alguém abrir a mesma área que você, aparece uma faixa amarela no topo do relatório: combinem quem edita, porque duas
+          pessoas salvando ao mesmo tempo fazem a última gravação valer.
+        </p>
+        <p>
+          O ícone de nuvem no fim da barra lateral diz se o que você salva está chegando ao SharePoint: <b>ponto verde</b> = salvo na nuvem,
+          <b> cinza</b> = verificando (leva alguns minutos depois de abrir), <b>âmbar piscando</b> = o OneDrive deste computador parou de enviar.
+          Clique no ícone para ver o que fazer.
+        </p>
+        <p className="ajuda-dica">A presença tem atraso de 1 a 3 minutos (tempo do OneDrive sincronizar).</p>
+      </>
+    ),
+  },
+  {
     id: 'admin',
     titulo: 'Administração',
     corpo: (
