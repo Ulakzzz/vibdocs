@@ -100,14 +100,26 @@ export class BancoAberto {
     }
   }
 
-  static async abrir(arquivo: File | Blob, nome: string, modificado: number): Promise<BancoAberto> {
+  /** sinal: cancelar no meio da leitura encerra o worker na hora (o arquivo tem centenas de MB). */
+  static async abrir(arquivo: File | Blob, nome: string, modificado: number, sinal?: AbortSignal): Promise<BancoAberto> {
+    if (sinal?.aborted) throw new DOMException('Leitura cancelada.', 'AbortError')
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    const resumo = await new Promise<ResumoBanco>((ok, falha) => {
-      worker.onmessage = (ev) => (ev.data.erro ? falha(new Error(ev.data.erro)) : ok(ev.data.ok))
-      worker.onerror = (e) => falha(new Error(e.message || 'Falha ao abrir o banco.'))
-      worker.postMessage({ id: 0, tipo: 'abrir', arquivo })
-    })
-    return new BancoAberto(worker, resumo, nome, modificado)
+    let parar: (() => void) | undefined
+    try {
+      const resumo = await new Promise<ResumoBanco>((ok, falha) => {
+        parar = () => falha(new DOMException('Leitura cancelada.', 'AbortError'))
+        sinal?.addEventListener('abort', parar)
+        worker.onmessage = (ev) => (ev.data.erro ? falha(new Error(ev.data.erro)) : ok(ev.data.ok))
+        worker.onerror = (e) => falha(new Error(e.message || 'Falha ao abrir o banco.'))
+        worker.postMessage({ id: 0, tipo: 'abrir', arquivo })
+      })
+      return new BancoAberto(worker, resumo, nome, modificado)
+    } catch (e) {
+      worker.terminate() // falhou ou foi cancelado: não deixa o worker (e a memória dele) para trás
+      throw e
+    } finally {
+      if (parar) sinal?.removeEventListener('abort', parar)
+    }
   }
 
   private pedir<T>(msg: Record<string, unknown>): Promise<T> {

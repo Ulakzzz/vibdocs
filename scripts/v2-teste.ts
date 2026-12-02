@@ -158,4 +158,13 @@ caso('aplicarColetas: só preenche data vazia e marca como do banco', () => {
   assert.equal(res.relatorio.anomalias.C, undefined)
 })
 
+caso('aplicarColetas: relatório de mês passado não pega coleta posterior', () => {
+  const eq = (local: string) => ({ local, descricao: local, condicao: '3' })
+  const r = { mesReferencia: '2026-10', equipamentos: [eq('A'), eq('B')], anomalias: {} } as unknown as rel.Relatorio
+  const res = coletas.aplicarColetas(r, { A: new Date(2026, 9, 31, 23, 0), B: new Date(2026, 10, 1, 8, 0) })
+  assert.equal(res.preenchidas, 1)
+  assert.equal(res.relatorio.anomalias.A.dataMedicao, '31/10/2026')
+  assert.equal(res.relatorio.anomalias.B, undefined)
+})
+
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

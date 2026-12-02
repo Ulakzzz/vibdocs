@@ -17,6 +17,7 @@ import { BotaoTema } from './ui/Tema'
 import {
   encerrarSessao,
   PAPEIS,
+  podeEditar,
   repoNavegador,
   repoPasta,
   nomeNoRelatorio,
@@ -1179,7 +1180,7 @@ export default function App() {
                         opcoes={(Object.keys(STATUS_RELATORIO) as StatusRelatorio[]).map((k) => ({ valor: k, rotulo: STATUS_RELATORIO[k].nome, cor: STATUS_RELATORIO[k].cor }))}
                       />
                     </div>
-                    <ColetasDoBanco r={rel} raiz={raiz} atualizar={atualizar} />
+                    <ColetasDoBanco r={rel} raiz={raiz} atualizar={atualizar} pode={podeEditar(usuario?.papel)} />
                     <div className="min-h-0 flex-1 overflow-auto">
                       {aba === 'relatorio' && <PainelRelatorio r={rel} atualizar={atualizar} tecnicos={tecnicos} raiz={raiz} />}
                       {aba === 'equipamentos' && <PainelEquipamentos r={rel} atualizar={atualizar} aoMudarCondicao={gravarNaPlanilha} />}

@@ -19,9 +19,12 @@ export const dataBR = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit
 export function aplicarColetas(r: Relatorio, datas: Record<string, Date>): { relatorio: Relatorio; preenchidas: number } {
   const anomalias = { ...r.anomalias }
   let preenchidas = 0
+  // relatório de um mês passado: a última coleta do banco pode ser posterior; só vale até o fim do mês do relatório
+  const [ano, mes] = (r.mesReferencia ?? '').split('-').map(Number)
+  const limite = ano && mes ? new Date(ano, mes, 1).getTime() : Infinity
   for (const e of r.equipamentos) {
     const d = datas[e.local]
-    if (!d) continue
+    if (!d || d.getTime() >= limite) continue
     const a = anomaliaDe(r, e)
     if (a.dataMedicao.trim()) continue
     anomalias[e.local] = { ...a, dataMedicao: dataBR(d), dataMedicaoAuto: true }
