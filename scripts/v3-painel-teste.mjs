@@ -81,6 +81,13 @@ const eu = await pg.evaluate(async ([senha, xlsxB64, ano, mesPasta, mesRef, ante
   await gravarRel('AAA', mesRef, 'emitido', ['1', '4', '3'])
   await gravarRel('BBB', mesRef, 'rascunho', ['1', '1'])
   await gravarRel('AAA', anterior, 'emitido', ['4', '4', '3'])
+  {
+    let x = raiz
+    for (const p of ['VibDocs', 'rascunhos', 'Barreiro', anterior.slice(0, 4), anterior.slice(5), 'BBB']) x = await x.getDirectoryHandle(p, { create: true })
+    const f = await (await x.getFileHandle('relatorio.json', { create: true })).createWritable()
+    await f.write('{}')
+    await f.close()
+  }
   const u = await criarConta(repoPasta(raiz), { nome: 'Teste Painel', email: '', cargo: '', senha })
   return u.id
 }, [SENHA, xlsxB64, ano, mesPasta, mesRef, anterior, linhas])
@@ -131,6 +138,23 @@ confere(/BBB/.test(area), `relatório da área BBB aberto: ${area}`)
 await pg.getByRole('button', { name: 'Visão da usina' }).click()
 await painel.waitFor({ timeout: 10000 })
 confere((await painel.count()) === 1, '"Visão da usina" volta para a página da usina')
+
+// paleta (Ctrl+K) > Áreas: sai da página da usina e abre a área
+await pg.keyboard.press('Control+k')
+await pg.getByPlaceholder(/Buscar usina, área/).fill('CCC')
+await pg.waitForTimeout(400)
+await pg.keyboard.press('Enter')
+await pg.waitForTimeout(2500)
+confere((await pg.locator('.painel-usina').count()) === 0, 'área escolhida na paleta abre o relatório')
+
+// usina sem planilha: não pode mostrar as áreas da usina anterior
+await pg.locator('button[title="Início"]').click()
+await pg.locator('.cartao-usina', { hasText: 'Jeceaba' }).click()
+await painel.waitFor({ timeout: 10000 })
+await pg.waitForTimeout(2500)
+const txtJ = (await painel.innerText()).replace(/\s+/g, ' ')
+confere(!/AAA|BBB|CCC/.test(txtJ) && /Nenhuma área/.test(txtJ), `usina sem planilha não mostra áreas de outra usina: ${txtJ.slice(0, 120)}`)
+confere(!(await pg.evaluate(async () => { try { await (await (await window.__raizTeste()).getDirectoryHandle('VibDocs')).getDirectoryHandle('rascunhos').then((d) => d.getDirectoryHandle('Jeceaba')); return true } catch { return false } })), 'nenhum rascunho criado em Jeceaba')
 
 confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
 await nav.close()

@@ -183,7 +183,8 @@ export async function relatoriosDoMes(
         }
         if (arq)
           try {
-            pasta = JSON.parse(await (await arq.getFile()).text()) as Relatorio
+            const r = JSON.parse(await (await arq.getFile()).text()) as Relatorio
+            pasta = Array.isArray(r?.equipamentos) ? r : 'erro' // JSON válido mas sem a forma de relatório = ilegível
           } catch {
             pasta = 'erro'
           }

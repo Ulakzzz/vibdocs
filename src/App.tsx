@@ -93,6 +93,8 @@ export default function App() {
   const [meses, setMeses] = useState<Record<string, string[]>>({})
   const [mes, setMes] = useState('') // "AAAA/MM-Mês" (pasta do SharePoint)
   const [linhas, setLinhas] = useState<LinhaControle[]>([])
+  // de qual usina|mês (pasta) são as linhas; falhou = a planilha desse mês não pôde ser lida
+  const [linhasDe, setLinhasDe] = useState<{ chave: string; falhou?: boolean }>()
   const [mesManual, setMesManual] = useState<string>() // AAAA-MM do modo manual/demonstração
   // ---------- histórico ----------
   const [hist, setHist] = useState<{ historico: Historico; execucao: Execucao; fonte: string }>()
@@ -305,7 +307,11 @@ export default function App() {
   useEffect(() => {
     if (!raiz || tela !== 'relatorio') return
     executar(async () => {
-      const m = await mesesDisponiveis(raiz, usina as (typeof USINAS)[number])
+      const m = await mesesDisponiveis(raiz, usina as (typeof USINAS)[number]).catch((e) => {
+        setMeses({}) // usina sem pasta de planilhas: sem mês (não fica o mês da usina anterior)
+        setMes('')
+        throw e
+      })
       setMeses(m)
       const anos = Object.keys(m).sort()
       const [pa, pm] = pendente.current?.mesRef.split('-') ?? []
@@ -317,16 +323,26 @@ export default function App() {
   // Pasta conectada: lê a planilha do mês.
   useEffect(() => {
     if (!raiz || !mes) return
+    const chave = `${usina}|${mes}`
     executar(async () => {
       const [ano, mesPasta] = mes.split('/')
-      const l = await lerAbaVibracao(await localizarPlanilha(raiz, usina as (typeof USINAS)[number], ano, mesPasta))
+      const l = await lerAbaVibracao(await localizarPlanilha(raiz, usina as (typeof USINAS)[number], ano, mesPasta)).catch((e) => {
+        setLinhasDe({ chave, falhou: true })
+        throw e
+      })
       setLinhas(l)
+      setLinhasDe({ chave })
       const s = [...new Set(l.map((x) => siglaArea(x.local)))].sort()
       const pedida = pendente.current?.sigla
       pendente.current = undefined
       setSigla((atual) => (pedida && s.includes(pedida) ? pedida : s.includes(atual) ? atual : (s[0] ?? '')))
     })
   }, [raiz, usina, mes, executar])
+
+  // Com pasta, as linhas só valem para a usina e o mês em que foram lidas (troca de usina/mês ou planilha ausente).
+  const chaveLinhas = `${usina}|${mes}`
+  const linhasEmDia = !raiz || (linhasDe?.chave === chaveLinhas && !linhasDe.falhou)
+  const lendoLinhas = !!raiz && !!mes && linhasDe?.chave !== chaveLinhas
 
   const siglas = useMemo(() => {
     const c: Record<string, number> = {}
@@ -438,7 +454,7 @@ export default function App() {
   // Abre (ou cria) o relatório da área selecionada.
   const relAvulso = !!rel?.avulso
   useEffect(() => {
-    if (!usuario || relAvulso || !sigla || !linhas.length || verPainel) return // página da usina: não abre (nem cria) relatório
+    if (!usuario || relAvulso || !sigla || !linhas.length || verPainel || !linhasEmDia) return // página da usina: não abre (nem cria) relatório
     let cancelado = false
     executar(async () => {
       if (rel && sujo.current) await salvar(rel)
@@ -478,7 +494,7 @@ export default function App() {
       cancelado = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usina, mesRef, sigla, linhas, raiz, relAvulso, usuario?.id, verPainel])
+  }, [usina, mesRef, sigla, linhas, raiz, relAvulso, usuario?.id, verPainel, linhasEmDia])
 
   const fecharAvulso = () =>
     executar(async () => {
@@ -925,7 +941,7 @@ export default function App() {
           grupo: 'Áreas',
           rotulo: sg,
           detalhe: `${n} equipamentos · ${usina}`,
-          fazer: () => comTransicao(() => setSigla(sg)),
+          fazer: () => comTransicao(() => abrirArea(sg)),
         }))
       : []),
     ...(rel?.equipamentos ?? []).map((e) => ({
@@ -1247,7 +1263,11 @@ export default function App() {
           )}
 
           {naPaginaDaUsina ? (
-            <PainelUsina usina={usina} mesRef={mesRef} linhas={linhas} raiz={raiz} presenca={sinais.outros} abrirArea={abrirArea} />
+            lendoLinhas ? (
+              <Carregando texto={`Lendo a planilha de ${usina}…`} />
+            ) : (
+              <PainelUsina usina={usina} mesRef={mesRef} linhas={linhasEmDia ? linhas : []} raiz={raiz} presenca={sinais.outros} abrirArea={abrirArea} />
+            )
           ) : !rel ? (
             <Carregando texto="Carregando o relatório…" />
           ) : (
