@@ -3122,3 +3122,6 @@ fieldset.somente-leitura {
 .atualizar-dados-link:hover {
   background: var(--color-sinal-claro);
 }
+.conta-pendente {
+  background: var(--color-sinal-claro);
+}

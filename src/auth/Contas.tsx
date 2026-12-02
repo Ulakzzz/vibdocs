@@ -3,8 +3,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { btn, btnMini, btnPri, Campo, Texto } from '../editor/campos'
 import { CamposPerfil } from './CamposPerfil'
 import {
+  aprovarConta,
   definirAtivo,
   definirPapel,
+  definirUsinas,
   PAPEIS,
   redefinirSenha,
   salvarPerfil,
@@ -150,23 +152,25 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
     })
 
   return (
-    <Janela titulo="Usuários" fechar={fechar}>
+    <Janela titulo="Usuários e acesso" fechar={fechar}>
       <p className="mb-3 text-xs text-cinza">
         Contas guardadas {repo.onde === 'sharepoint' ? 'em VibDocs/config/usuarios.json no SharePoint' : 'neste navegador'}. Senhas são guardadas
-        cifradas (hash).
+        cifradas (hash). Contas novas só entram depois de aprovadas aqui. As usinas marcadas definem o que a pessoa vê e edita no VibDocs;
+        o acesso aos arquivos em si continua sendo a permissão do SharePoint.
       </p>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-linha text-left text-xs text-cinza">
             <th className="p-1">Nome</th>
             <th className="p-1">Papel</th>
+            <th className="p-1">Usinas</th>
             <th className="p-1">Situação</th>
             <th className="p-1" />
           </tr>
         </thead>
         <tbody>
-          {lista.map((u) => (
-            <tr key={u.id} className={`linha-viva acoes-no-hover border-b border-linha/70 ${u.ativo ? '' : 'text-cinza'}`}>
+          {[...lista].sort((a, b) => Number(!!b.pendente) - Number(!!a.pendente)).map((u) => (
+            <tr key={u.id} className={`linha-viva acoes-no-hover border-b border-linha/70 ${u.ativo || u.pendente ? '' : 'text-cinza'} ${u.pendente ? 'conta-pendente' : ''}`}>
               <td className="p-1">
                 {u.nome}
                 {u.id === usuario.id && <span className="ml-1 text-xs text-cinza">(você)</span>}
@@ -185,11 +189,20 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
                   ))}
                 </select>
               </td>
+              <td className="p-1">
+                <UsinasDoUsuario u={u} mudar={(l) => fazer(() => definirUsinas(repo, u.id, l), `Usinas de ${u.nome}: ${l ? l.join(', ') : 'todas'}.`)} />
+              </td>
               <td className="p-1 text-xs">
-                {u.ativo ? 'ativo' : 'desativado'}
+                {u.pendente ? <b className="text-amber-800">aguardando aprovação</b> : u.ativo ? 'ativo' : 'desativado'}
                 {u.trocarSenha && <div className="text-amber-700">troca de senha pendente</div>}
               </td>
-              <td className="p-1 text-right whitespace-nowrap"><span className="acoes">
+              <td className="p-1 text-right whitespace-nowrap">
+                {u.pendente && (
+                  <button className={btnPri + ' bt-mini mr-1'} onClick={() => fazer(() => aprovarConta(repo, u.id), `Acesso de ${u.nome} aprovado.`)}>
+                    Aprovar
+                  </button>
+                )}
+                <span className="acoes">
                 <button
                   className={btnMini}
                   onClick={() => {
@@ -213,5 +226,32 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
       </table>
       {acao.aviso}
     </Janela>
+  )
+}
+
+const TODAS_USINAS = ['Barreiro', 'Jeceaba', 'Mineração', 'Florestal']
+
+/** Usinas da pessoa: "Todas" ou uma lista. O administrador vê sempre todas. */
+function UsinasDoUsuario({ u, mudar }: { u: Usuario; mudar: (l: string[] | null) => void }) {
+  if (u.papel === 'admin') return <span className="text-xs text-cinza">todas (administrador)</span>
+  const marcadas = u.usinas?.length ? u.usinas : null
+  const alternar = (x: string) => {
+    const atual = marcadas ?? []
+    const nova = atual.includes(x) ? atual.filter((y) => y !== x) : [...atual, x]
+    mudar(nova.length && nova.length < TODAS_USINAS.length ? TODAS_USINAS.filter((y) => nova.includes(y)) : null)
+  }
+  return (
+    <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs" role="group" aria-label={`Usinas de ${u.nome}`}>
+      <label className="flex items-center gap-1">
+        <input type="checkbox" checked={!marcadas} onChange={() => mudar(null)} disabled={!marcadas} />
+        Todas
+      </label>
+      {TODAS_USINAS.map((x) => (
+        <label key={x} className="flex items-center gap-1">
+          <input type="checkbox" checked={!!marcadas?.includes(x)} onChange={() => alternar(x)} />
+          {x}
+        </label>
+      ))}
+    </div>
   )
 }
