@@ -12,6 +12,8 @@ import { Contador } from '../ui/Contador'
 import { Ondas } from '../ui/Ondas'
 import { AtualizarDados } from './AtualizarDados'
 import { usinaLiberada, usinasLiberadas } from '../lib/acesso'
+import type { Sinal } from '../lib/sinais'
+import { Rostos } from '../ui/Rostos'
 
 const DESCRICAO: Record<string, string> = {
   Barreiro: 'Laminação, aciaria e utilidades. Código SIGLA-446V.',
@@ -141,6 +143,8 @@ export function Inicio(p: {
   avulso: (usina: string) => void
   /** administrador: vê o botão Atualizar dados (fluxos do Power Automate) */
   admin?: boolean
+  /** quem está online agora (outros usuários), para os rostos nos cartões das usinas */
+  presenca?: Sinal[]
 }) {
   const [resumos, setResumos] = useState<Record<string, Resumo>>({})
   const [recentes, setRecentes] = useState<Relatorio[]>()
@@ -236,8 +240,11 @@ export function Inicio(p: {
                   <span className="titulo block text-2xl">{u}</span>
                   <span className="mt-1 block text-sm text-cinza">{DESCRICAO[u]}</span>
                 </span>
-                <span className="seta-cartao" aria-hidden>
-                  →
+                <span className="flex items-center gap-3">
+                  <Rostos pessoas={(p.presenca ?? []).filter((s) => s.usina === u)} />
+                  <span className="seta-cartao" aria-hidden>
+                    →
+                  </span>
                 </span>
               </span>
               {p.raiz ? (

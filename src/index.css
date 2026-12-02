@@ -3192,3 +3192,83 @@ fieldset.somente-leitura {
   border-radius: 50%;
   background: #ef4444;
 }
+
+/* ---------- presença (rostos empilhados) e selo da nuvem ---------- */
+.rostos {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  outline: none;
+}
+.rosto {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.45rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-superficie, #fff);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.rosto:first-child {
+  margin-left: 0;
+}
+.rosto-mais {
+  background: #5f5e5a;
+}
+.rostos-balao {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 30;
+  width: max-content;
+  max-width: 20rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: #2c2c2a;
+  color: #f1efe8;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.rostos:hover .rostos-balao,
+.rostos:focus-visible .rostos-balao {
+  opacity: 1;
+  transform: none;
+}
+.selo-ponto {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.6rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #888780;
+}
+.selo-ok .selo-ponto {
+  background: #1d9e75;
+}
+.selo-parado {
+  color: #ef9f27;
+}
+.selo-parado .selo-ponto {
+  background: #ef9f27;
+  animation: pulsar-selo 1.6s ease-in-out infinite;
+}
+@keyframes pulsar-selo {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selo-parado .selo-ponto {
+    animation: none;
+  }
+}

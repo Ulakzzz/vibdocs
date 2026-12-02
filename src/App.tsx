@@ -55,6 +55,8 @@ import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
 import { carregarTodas } from './lib/config'
 import { useSinais } from './lib/useSinais'
+import { Rostos } from './ui/Rostos'
+import { SeloNuvem } from './ui/SeloNuvem'
 import { definirUsuarioAcesso, usinaLiberada, usinasLiberadas } from './lib/acesso'
 
 type Aba = 'relatorio' | 'equipamentos' | 'anomalias'
@@ -170,7 +172,11 @@ export default function App() {
         : `usina ${usina}`
       : ({ inicio: 'início', historico: 'histórico', banco: 'banco de dados', cadastros: 'cadastros', relatorios: 'busca de relatórios', ajuda: 'ajuda' } as const)[tela]
   const sinais = useSinais({ raiz, usuario, usina: tela === 'relatorio' || tela === 'banco' ? usina : undefined, area: areaAberta || undefined, onde: ondeEstou })
-  void sinais
+  // quem mais (editor) está na mesma usina e área do relatório aberto
+  const mesmaArea =
+    tela === 'relatorio' && !rel?.avulso
+      ? sinais.outros.filter((s) => s.papel !== 'leitor' && s.usina === usina && (s.area ?? '') === (areaAberta ?? ''))
+      : []
   // banco de vibração (Omnitrend): equipamento pedido por um botão "Banco"
   const [focoBanco, setFocoBanco] = useState<FocoBanco>()
   useEffect(() => {
@@ -1025,6 +1031,7 @@ export default function App() {
               <path d="M12 17.2h.01" />
             </svg>
           </button>
+          <SeloNuvem estado={sinais.selo} erroGravar={sinais.erroGravar} />
           <BotaoTema className="trilho-item" />
           {usuario && (
             <details className="relative">
@@ -1104,6 +1111,7 @@ export default function App() {
               continuar={continuar}
               avulso={(u) => novoAvulso(u)}
               admin={usuario?.papel === 'admin'}
+              presenca={sinais.outros}
             />
           </main>
         ) : (
@@ -1195,6 +1203,15 @@ export default function App() {
             </div>
           </header>
 
+          {mesmaArea.length > 0 && (
+            <p className="aviso-mesma-area surgir flex items-center gap-3 border-b border-linha bg-sinal-claro px-5 py-2 text-sm">
+              <Rostos pessoas={mesmaArea} />
+              <span>
+                {mesmaArea.map((s) => s.nome).join(', ')} também {mesmaArea.length > 1 ? 'estão' : 'está'}{' '}
+                {areaAberta ? `nesta área (${areaAberta})` : `em ${usina}`}. Combinem quem edita para ninguém perder alterações.
+              </span>
+            </p>
+          )}
           {erro && <p className="surgir border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-800">{erro}</p>}
           {aviso && (
             <p className="surgir flex items-center border-b border-green-200 bg-green-50 px-5 py-2 text-sm text-green-900">
