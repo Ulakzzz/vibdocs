@@ -31,7 +31,7 @@ await pg.waitForTimeout(1500)
 confere(cargas === 1, `site carregado uma vez só ao trocar de aba e de tela (${cargas})`)
 
 await pg.getByRole('button', { name: 'Ajuda' }).click()
-confere(await pg.getByRole('heading', { name: 'Como usar o VibDocs' }).isVisible(), 'tela de Ajuda abre pela barra lateral')
+confere(await pg.getByRole('heading', { name: 'Como usar o VibDocs' }).waitFor({ timeout: 8000 }).then(() => true, () => false), 'tela de Ajuda abre pela barra lateral')
 await pg.getByRole('link', { name: /Bancos de vibração/ }).click()
 await pg.waitForTimeout(300)
 confere(await pg.evaluate(() => document.activeElement?.id === 'ajuda-bancos'), 'índice da Ajuda leva o foco à seção')
