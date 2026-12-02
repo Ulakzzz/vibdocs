@@ -10,6 +10,7 @@ import * as coletas from '../src/lib/omnitrend/coletas'
 import * as usuarios from '../src/lib/usuarios'
 import * as pasta from '../src/lib/pasta'
 import * as sinais from '../src/lib/sinais'
+import * as painel from '../src/lib/painelUsina'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -291,6 +292,43 @@ caso('sinais: iniciais, cor e texto', () => {
   assert.match(sinais.corDoId('qualquer'), /^#[0-9A-F]{6}$/i)
   assert.equal(sinais.textoPresenca(sn('Raul', 2, { onde: 'relatório RKL' }), T0), 'Raul · relatório RKL · há 2 min')
   assert.equal(sinais.textoPresenca(sn('Raul', 0.4), T0), 'Raul · início · agora')
+})
+
+const lc = (local: string, condicao: string) => ({ local, condicao, ordem: '', descricao: '', executado: true, area: '' }) as never
+const relDe = (sigla: string, conds: string[], status?: rel.StatusRelatorio) =>
+  ({
+    sigla,
+    areaTitulo: `Área ${sigla}`,
+    status,
+    condicoesAnomalia: ['2', '3', '4'],
+    foraDaAnalise: [],
+    equipamentos: conds.map((c, i) => ({ local: `${sigla}-${i}`, descricao: '', condicao: c, executado: true })),
+  }) as unknown as rel.Relatorio
+caso('painel: resumo das áreas', () => {
+  const linhas = [lc('AAA-1', '1'), lc('AAA-2', '4'), lc('BBB-1', '1'), lc('CCC-1', '2'), lc('CCC-2', '1')]
+  const sig = (l: { local: string }) => l.local.slice(0, 3)
+  const a = painel.resumoAreas(linhas, { AAA: relDe('AAA', ['4', '3', '1'], 'emitido'), BBB: relDe('BBB', ['1'], 'revisao'), DDD: 'erro' }, sig)
+  assert.deepEqual(a.map((x) => [x.sigla, x.status, x.equipamentos, x.anomalias, x.alarme]), [
+    ['AAA', 'emitido', 2, 2, 1],
+    ['BBB', 'revisao', 1, 0, 0],
+    ['CCC', 'falta', 2, 0, 0],
+  ])
+  assert.equal(a[0].titulo, 'Área AAA')
+  assert.equal(a[2].titulo, 'CCC')
+  assert.deepEqual(painel.totais(a), { faltando: 1, total: 3, anomalias: 2, alarme: 1 })
+  const comErro = painel.resumoAreas(linhas, { CCC: 'erro' }, sig)
+  assert.equal(comErro.find((x) => x.sigla === 'CCC')!.status, 'erro')
+  // rascunho sem status = rascunho
+  assert.equal(painel.resumoAreas(linhas, { BBB: relDe('BBB', ['1']) }, sig).find((x) => x.sigla === 'BBB')!.status, 'rascunho')
+})
+caso('painel: condições do mês usam o rascunho quando existe', () => {
+  const linhas = [lc('AAA-1', '1'), lc('AAA-2', '1'), lc('BBB-1', '2'), lc('BBB-2', 'X'), lc('BBB-3', '5')]
+  const sig = (l: { local: string }) => l.local.slice(0, 3)
+  assert.deepEqual(painel.condicoesDoMes(linhas, { AAA: relDe('AAA', ['4', '3']) }, sig), { normal: 0, pre: 1, alerta: 1, alarme: 1, outras: 1 })
+})
+caso('painel: últimos meses atravessam o ano', () => {
+  assert.deepEqual(painel.ultimosMeses('2026-02'), ['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02'])
+  assert.deepEqual(painel.ultimosMeses('2026-12', 2), ['2026-11', '2026-12'])
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
