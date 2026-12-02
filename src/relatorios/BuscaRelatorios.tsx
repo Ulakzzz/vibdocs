@@ -12,6 +12,7 @@ import { equipamentosAnomalia, juntar, STATUS_RELATORIO, USINAS_RELATORIO, type 
 import { btn, btnPri } from '../editor/campos'
 import { Carregando } from '../ui/Contador'
 import { Seletor } from '../ui/Seletor'
+import { usinaLiberada, usinasLiberadas } from '../lib/acesso'
 
 interface Analise {
   r: Relatorio
@@ -94,6 +95,7 @@ export function BuscaRelatorios({ raiz, abrir }: { raiz?: FileSystemDirectoryHan
   const filtrados = useMemo(() => {
     const termos = normal(q).split(/\s+/).filter(Boolean)
     return (todos ?? []).filter((r) => {
+      if (!usinaLiberada(r.usina)) return false
       if (usina && r.usina !== usina) return false
       if (de && r.dataExpedicao < de) return false
       if (ate && r.dataExpedicao > ate) return false
@@ -144,7 +146,7 @@ export function BuscaRelatorios({ raiz, abrir }: { raiz?: FileSystemDirectoryHan
       </header>
       <div className="mt-6 flex flex-wrap items-end gap-3">
         <input className="campo min-w-72 flex-1" placeholder="Ex.: Jeceaba AJU, VS01-DWS-AJU-180, BOMBA, nov/26…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar relatórios" />
-        <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={[{ valor: '', rotulo: 'Todas as usinas' }, ...USINAS_RELATORIO.map((u) => ({ valor: u, rotulo: u }))]} />
+        <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={[{ valor: '', rotulo: 'Todas as usinas' }, ...usinasLiberadas(USINAS_RELATORIO).map((u) => ({ valor: u, rotulo: u }))]} />
         <label className="text-xs text-cinza">
           de
           <input type="date" className="campo w-auto" value={de} onChange={(e) => setDe(e.target.value)} />

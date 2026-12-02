@@ -12,6 +12,7 @@ import { Seletor } from '../ui/Seletor'
 import { btnFantasma, btnMini } from '../editor/campos'
 import { EspectroGrafico } from './Espectro'
 import { CORES, Tendencia } from './Graficos'
+import { usinasLiberadas } from '../lib/acesso'
 
 // banco aberto fica na memória enquanto o site estiver aberto (trocar de tela não relê o arquivo)
 let abertoGlobal: { chave: string; banco: BancoAberto } | undefined
@@ -215,7 +216,7 @@ export function BancoVibracao({
             rotulo="Usina dos bancos"
             valor={usinaBancos}
             mudar={setUsinaBancos}
-            opcoes={[...new Set(arquivos.map((a) => a.usina))].map((u) => ({ valor: u, rotulo: u, extra: String(arquivos.filter((a) => a.usina === u && a.tipo === 'principal').length) }))}
+            opcoes={usinasLiberadas([...new Set(arquivos.map((a) => a.usina))]).map((u) => ({ valor: u, rotulo: u, extra: String(arquivos.filter((a) => a.usina === u && a.tipo === 'principal').length) }))}
           />
           <label className="flex items-center gap-2 text-xs text-cinza">
             <input type="checkbox" checked={todosBancos} onChange={(e) => setTodosBancos(e.target.checked)} />

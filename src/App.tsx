@@ -53,6 +53,7 @@ import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
 import { carregarTodas } from './lib/config'
+import { definirUsuarioAcesso, usinaLiberada, usinasLiberadas } from './lib/acesso'
 
 type Aba = 'relatorio' | 'equipamentos' | 'anomalias'
 type Estado = 'salvo' | 'salvando' | 'pendente' | 'erro'
@@ -96,6 +97,12 @@ export default function App() {
   // ---------- conta ----------
   const repo = useMemo(() => (raiz ? repoPasta(raiz) : fonteManual ? repoNavegador() : undefined), [raiz, fonteManual])
   const [usuario, setUsuario] = useState<Usuario>()
+  definirUsuarioAcesso(usuario) // usinas liberadas para quem entrou (todas as telas leem daqui)
+  useEffect(() => {
+    // quem só tem outras usinas não começa numa usina fechada para ele
+    if (usuario && !usinaLiberada(usina)) setUsina(usinasLiberadas(USINAS)[0] ?? usina)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usuario])
   const [sessaoVerificada, setSessaoVerificada] = useState(false)
   const [janela, setJanela] = useState<'perfil' | 'usuarios'>()
   // contas ativas, para escolher os técnicos do relatório (traz nome completo e selo)
@@ -324,6 +331,11 @@ export default function App() {
     if (papelRef.current === 'leitor') {
       // perfil Leitor: consulta e exporta, mas não altera relatórios
       if (Date.now() - avisouLeitor.current > 4000) avisar('Seu perfil é Leitor: dá para consultar e exportar, mas não alterar.', 'info')
+      avisouLeitor.current = Date.now()
+      return
+    }
+    if (relAtual.current && !usinaLiberada(relAtual.current.usina)) {
+      if (Date.now() - avisouLeitor.current > 4000) avisar(`Seu acesso não inclui ${relAtual.current.usina}: o administrador libera as usinas em Usuários e acesso.`, 'info')
       avisouLeitor.current = Date.now()
       return
     }
@@ -737,7 +749,7 @@ export default function App() {
           <h3 className="text-sm font-semibold">Sem a pasta sincronizada</h3>
           <p className="mt-1 text-xs text-cinza">Importe uma ou várias planilhas: a mais recente vira o mês do relatório e as outras, histórico.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={USINAS.map((u) => ({ valor: u, rotulo: u }))} />
+            <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={usinasLiberadas(USINAS).map((u) => ({ valor: u, rotulo: u }))} />
             <label className={btn}>
               Importar planilhas
               <input type="file" accept=".xlsx" multiple className="sr-only" onChange={(e) => importarXlsx([...(e.target.files ?? [])])} />
@@ -829,7 +841,7 @@ export default function App() {
         ] as ItemPaleta[])
       : []),
     { id: 'a-avulso', grupo: 'Ações', rotulo: 'Novo relatório avulso', detalhe: usina, fazer: () => novoAvulso() },
-    ...USINAS.map((u) => ({ id: `u-${u}`, grupo: 'Usinas', rotulo: u, detalhe: 'abrir usina', fazer: () => abrirUsina(u) })),
+    ...usinasLiberadas(USINAS).map((u) => ({ id: `u-${u}`, grupo: 'Usinas', rotulo: u, detalhe: 'abrir usina', fazer: () => abrirUsina(u) })),
     ...(tela === 'relatorio'
       ? siglas.map(([sg, n]) => ({
           id: `s-${sg}`,
@@ -970,7 +982,7 @@ export default function App() {
                     </button>
                     {usuario.papel === 'admin' && (
                       <button className="menu-item" onClick={() => setJanela('usuarios')}>
-                        Usuários
+                        Usuários e acesso
                       </button>
                     )}
                     <button className="menu-item" onClick={sairDaConta}>
@@ -985,6 +997,13 @@ export default function App() {
             </details>
           )}
         </aside>
+
+        {janela === 'perfil' && usuario && repo && (
+          <MeuPerfil repo={repo} usuario={usuario} mudou={setUsuario} fechar={() => setJanela(undefined)} />
+        )}
+        {janela === 'usuarios' && usuario && repo && (
+          <GerenciarUsuarios repo={repo} usuario={usuario} fechar={() => setJanela(undefined)} />
+        )}
 
         {tela === 'cadastros' ? (
           <main className="min-w-0 flex-1 overflow-auto">
@@ -1020,7 +1039,7 @@ export default function App() {
           <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-linha bg-superficie px-5 py-3">
             {!rel?.avulso ? (
               <nav className="caminho flex items-center gap-1 text-sm" aria-label="Relatório aberto">
-                <Seletor rotulo="Usina" valor={usina} mudar={setUsina} desabilitado={!raiz} opcoes={USINAS.map((u) => ({ valor: u, rotulo: u }))} />
+                <Seletor rotulo="Usina" valor={usina} mudar={setUsina} desabilitado={!raiz} opcoes={usinasLiberadas(USINAS).map((u) => ({ valor: u, rotulo: u }))} />
                 <span className="text-[#c9c9c4]">/</span>
                 {raiz ? (
                   <Seletor
@@ -1103,12 +1122,6 @@ export default function App() {
             </div>
           </header>
 
-          {janela === 'perfil' && usuario && repo && (
-            <MeuPerfil repo={repo} usuario={usuario} mudou={setUsuario} fechar={() => setJanela(undefined)} />
-          )}
-          {janela === 'usuarios' && usuario && repo && (
-            <GerenciarUsuarios repo={repo} usuario={usuario} fechar={() => setJanela(undefined)} />
-          )}
           {erro && <p className="surgir border-b border-red-200 bg-red-50 px-5 py-2 text-sm text-red-800">{erro}</p>}
           {aviso && (
             <p className="surgir flex items-center border-b border-green-200 bg-green-50 px-5 py-2 text-sm text-green-900">

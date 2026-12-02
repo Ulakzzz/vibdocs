@@ -11,6 +11,7 @@ import { btnFantasma } from '../editor/campos'
 import { Contador } from '../ui/Contador'
 import { Ondas } from '../ui/Ondas'
 import { AtualizarDados } from './AtualizarDados'
+import { usinaLiberada, usinasLiberadas } from '../lib/acesso'
 
 const DESCRICAO: Record<string, string> = {
   Barreiro: 'Laminação, aciaria e utilidades. Código SIGLA-446V.',
@@ -147,14 +148,14 @@ export function Inicio(p: {
 
   useEffect(() => {
     rascunhosRecentes(40)
-      .then(setRecentes)
+      .then((l) => setRecentes(l.filter((r) => usinaLiberada(r.usina))))
       .catch(() => setRecentes([]))
   }, [])
 
   useEffect(() => {
     if (!p.raiz) return
     let vivo = true
-    for (const u of USINAS) {
+    for (const u of usinasLiberadas(USINAS)) {
       Promise.all([mesesDisponiveis(p.raiz, u as Usina).catch(() => ({}) as Record<string, string[]>), resumoUsina(p.raiz, u, mesRef)]).then(
         ([meses, r]) => {
           const anos = Object.keys(meses).sort()
@@ -225,7 +226,7 @@ export function Inicio(p: {
 
       {/* Usinas */}
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {USINAS.map((u, i) => {
+        {usinasLiberadas(USINAS).map((u, i) => {
           const r = resumos[u]
           return (
             <button key={u} className="cartao-usina surgir-lista text-left" style={{ ['--i' as string]: i + 1 }} onClick={() => p.abrirUsina(u)}>

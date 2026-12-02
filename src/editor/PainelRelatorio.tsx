@@ -17,6 +17,7 @@ import { HerdarMesAnterior } from './HerdarMesAnterior'
 import { ConteudoRelatorio } from './ConteudoRelatorio'
 import { secaoLigada } from '../lib/secoes'
 import { ModeloWord } from './ModeloWord'
+import { usinasLiberadas } from '../lib/acesso'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
 
@@ -122,7 +123,7 @@ export function PainelRelatorio({
             onChange={(e) => set('usina', e.target.value)}
             disabled={!r.avulso}
           >
-            {USINAS_RELATORIO.map((u) => (
+            {usinasLiberadas(USINAS_RELATORIO).map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
