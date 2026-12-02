@@ -111,11 +111,13 @@ export default function App() {
     if (!repo || !usuario || janela) return
     repo
       .ler()
-      .then((l) =>
+      .then((l) => {
+        const eu = l.find((u) => u.id === usuario.id)
+        if (eu && (eu.usinas ?? []).join('|') !== (usuario.usinas ?? []).join('|')) setUsuario({ ...usuario, usinas: eu.usinas })
         setTecnicos(
-          l.filter((u) => u.ativo).map((u) => ({ nome: nomeNoRelatorio(u), email: u.email, telefone: u.telefone, selo: u.selo })),
-        ),
-      )
+          l.filter((u) => u.ativo && !u.pendente).map((u) => ({ nome: nomeNoRelatorio(u), email: u.email, telefone: u.telefone, selo: u.selo })),
+        )
+      })
       .catch(() => setTecnicos([]))
   }, [repo, usuario, janela])
   const analista = usuario ? nomeNoRelatorio(usuario) : ''
@@ -173,7 +175,7 @@ export default function App() {
     return () => removeEventListener('keydown', tecla)
   }, [])
   useEffect(() => {
-    if (paleta) rascunhosRecentes(8).then(setRecentesPaleta).catch(() => setRecentesPaleta([]))
+    if (paleta) rascunhosRecentes(8).then((l) => setRecentesPaleta(l.filter((r) => usinaLiberada(r.usina)))).catch(() => setRecentesPaleta([]))
   }, [paleta])
   const [estado, setEstado] = useState<Estado>('salvo')
   const [salvoEm, setSalvoEm] = useState('')
@@ -484,6 +486,7 @@ export default function App() {
 
   const abrirUsina = (u: string) =>
     comTransicao(() => {
+      if (!usinaLiberada(u)) return avisar(`Seu acesso não inclui ${u}.`, 'info')
       if (rel?.avulso) setRel(undefined)
       setUsina(u)
       setTela('relatorio')
@@ -491,6 +494,7 @@ export default function App() {
 
   const continuar = (r: Relatorio) =>
     executar(async () => {
+      if (!usinaLiberada(r.usina)) return avisar(`Seu acesso não inclui ${r.usina}.`, 'info')
       if (rel && sujo.current) await salvar(rel)
       sujo.current = false
       if (r.avulso) {

@@ -205,4 +205,14 @@ await casoAsync('contas novas aguardam aprovação; aprovar libera', async () =>
   assert.equal(dados.find((u) => u.id === tec.id)?.usinas, undefined)
 })
 
+await casoAsync('conta pendente não conta como admin nem pode ser reativada sem aprovar', async () => {
+  let dados: usuarios.Usuario[] = []
+  const repo = { onde: 'navegador' as const, ler: async () => structuredClone(dados), gravar: async (l: usuarios.Usuario[]) => void (dados = structuredClone(l)) }
+  const adm = await usuarios.criarConta(repo, { nome: 'Raul', email: '', cargo: '', senha: 'segredo1' })
+  const pend = await usuarios.criarConta(repo, { nome: 'Novo', email: '', cargo: '', senha: 'segredo2' })
+  await assert.rejects(usuarios.definirAtivo(repo, pend.id, true), /aprova/i)
+  await usuarios.definirPapel(repo, pend.id, 'admin')
+  await assert.rejects(usuarios.definirPapel(repo, adm.id, 'tecnico'), /administrador/i)
+})
+
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

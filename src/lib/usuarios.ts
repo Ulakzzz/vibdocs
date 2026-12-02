@@ -194,7 +194,8 @@ export const trocarSenha = (repo: RepoUsuarios, id: string, atual: string, nova:
 // ---------- administração ----------
 function garantirAdminRestante(lista: Usuario[], id: string, mudanca: Partial<Usuario>) {
   const depois = lista.map((u) => (u.id === id ? { ...u, ...mudanca } : u))
-  if (!depois.some((u) => u.papel === 'admin' && u.ativo)) throw new Error('É preciso manter pelo menos um administrador ativo.')
+  // conta aguardando aprovação não conta: ela ainda não consegue entrar
+  if (!depois.some((u) => u.papel === 'admin' && u.ativo && !u.pendente)) throw new Error('É preciso manter pelo menos um administrador ativo.')
 }
 
 export const definirPapel = (repo: RepoUsuarios, id: string, papel: Papel) =>
@@ -205,6 +206,7 @@ export const definirPapel = (repo: RepoUsuarios, id: string, papel: Papel) =>
 
 export const definirAtivo = (repo: RepoUsuarios, id: string, ativo: boolean) =>
   alterar(repo, id, (u, lista) => {
+    if (ativo && u.pendente) throw new Error('Esta conta ainda não foi aprovada: use Aprovar.')
     garantirAdminRestante(lista, id, { ativo })
     return { ...u, ativo }
   })
@@ -242,5 +244,5 @@ export async function retomarSessao(repo: RepoUsuarios): Promise<Usuario | undef
   const id = sessaoGuardada()
   if (!id) return undefined
   const u = (await repo.ler()).find((x) => x.id === id)
-  return u?.ativo && !u.trocarSenha ? u : undefined
+  return u?.ativo && !u.pendente && !u.trocarSenha ? u : undefined
 }

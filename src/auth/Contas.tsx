@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { btn, btnMini, btnPri, Campo, Texto } from '../editor/campos'
 import { CamposPerfil } from './CamposPerfil'
+import { USINAS_RELATORIO } from '../lib/relatorio'
 import {
   aprovarConta,
   definirAtivo,
@@ -202,7 +203,7 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
                     Aprovar
                   </button>
                 )}
-                <span className="acoes">
+                {!u.pendente && <span className="acoes">
                 <button
                   className={btnMini}
                   onClick={() => {
@@ -218,7 +219,7 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
                 >
                   {u.ativo ? 'Desativar' : 'Reativar'}
                 </button>
-                </span>
+                </span>}
               </td>
             </tr>
           ))}
@@ -229,7 +230,7 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
   )
 }
 
-const TODAS_USINAS = ['Barreiro', 'Jeceaba', 'Mineração', 'Florestal']
+const TODAS_USINAS: readonly string[] = USINAS_RELATORIO
 
 /** Usinas da pessoa: "Todas" ou uma lista. O administrador vê sempre todas. */
 function UsinasDoUsuario({ u, mudar }: { u: Usuario; mudar: (l: string[] | null) => void }) {
@@ -238,6 +239,8 @@ function UsinasDoUsuario({ u, mudar }: { u: Usuario; mudar: (l: string[] | null)
   const alternar = (x: string) => {
     const atual = marcadas ?? []
     const nova = atual.includes(x) ? atual.filter((y) => y !== x) : [...atual, x]
+    // tirar a última usina não pode virar "todas" sem querer
+    if (!nova.length && !confirm(`Sem nenhuma usina marcada, ${u.nome} passa a ver todas. Liberar todas as usinas?`)) return
     mudar(nova.length && nova.length < TODAS_USINAS.length ? TODAS_USINAS.filter((y) => nova.includes(y)) : null)
   }
   return (

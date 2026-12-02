@@ -46,7 +46,7 @@ export function TelaLogin({
       .then((l) => {
         setUsuarios(l)
         const ativos = l.filter((u) => u.ativo)
-        if (!ativos.length) setModo('criar')
+        if (!l.length) setModo('criar')
         else setId(ativos.length === 1 ? ativos[0].id : '')
       })
       .catch((e) => setErro(`Não foi possível ler as contas: ${(e as Error).message}`))
@@ -102,7 +102,8 @@ export function TelaLogin({
     })
 
   const ativos = (usuarios ?? []).filter((u) => u.ativo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-  const primeira = usuarios !== undefined && ativos.length === 0
+  const primeira = usuarios !== undefined && usuarios.length === 0
+  const aguardando = (usuarios ?? []).filter((u) => u.pendente)
 
   return (
     <Moldura>
@@ -148,6 +149,11 @@ export function TelaLogin({
             </button>
           </div>
           <p className="text-xs text-cinza">Esqueceu a senha? Peça a um administrador para redefini-la.</p>
+          {aguardando.length > 0 && (
+            <p className="text-xs text-cinza">
+              Aguardando aprovação do administrador: {aguardando.map((u) => u.nome).join(', ')}. A conta aparece na lista assim que for aprovada.
+            </p>
+          )}
         </form>
       )}
 

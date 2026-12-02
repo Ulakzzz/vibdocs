@@ -44,6 +44,7 @@ await pg.getByRole('button', { name: 'Criar conta' }).click()
 await criar('Tecnico Teste', 'senha-tec')
 confere(await pg.getByRole('status').filter({ hasText: 'Peça ao administrador para aprovar' }).waitFor({ timeout: 8000 }).then(() => true, () => false), 'conta nova fica aguardando aprovação')
 confere((await campo('Seu nome').locator('option', { hasText: 'Tecnico Teste' }).count()) === 0, 'conta pendente não aparece na lista de login')
+confere(await pg.getByText('Aguardando aprovação do administrador: Tecnico Teste').isVisible(), 'login explica quem aguarda aprovação')
 
 await entrar('Admin Teste', 'senha-admin')
 await pg.waitForTimeout(1500)
