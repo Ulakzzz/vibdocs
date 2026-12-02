@@ -9,6 +9,7 @@ import * as cadastro from '../src/lib/cadastro'
 import * as coletas from '../src/lib/omnitrend/coletas'
 import * as usuarios from '../src/lib/usuarios'
 import * as pasta from '../src/lib/pasta'
+import * as sinais from '../src/lib/sinais'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -248,6 +249,40 @@ caso('GUT por falha: um por parte, o antigo vai para a primeira, o maior manda',
   assert.equal(gut.gutPrincipal(novo)?.modo, 'Cavitação')
   assert.deepEqual(gut.linhasGutTodas(novo).map((l) => l[0].replace(/ /g, ' ')), ['GUT (Desbalanceamento)', 'GUT (Cavitação)'])
   assert.equal(gut.gutPrincipal({ ...base, eixos: [ex('e1', 'Motor')] } as unknown as rel.Anomalia), undefined)
+})
+
+const MIN = 60000
+const T0 = Date.parse('2026-12-02T12:00:00Z')
+const sn = (id: string, minAtras: number, extra: Partial<sinais.Sinal> = {}): sinais.Sinal => ({
+  id, nome: id, papel: 'tecnico', onde: 'início', enviadoEm: new Date(T0 - minAtras * MIN).toISOString(), ...extra,
+})
+caso('sinais: online filtra eu, antigos e duplicados', () => {
+  const l = sinais.online([sn('eu', 0), sn('ana', 1), sn('ana', 3, { onde: 'velho' }), sn('bia', 6), sn('caio', 4.9)], 'eu', T0)
+  assert.deepEqual(l.map((s) => s.id).sort(), ['ana', 'caio'])
+  assert.equal(l.find((s) => s.id === 'ana')!.onde, 'início')
+  assert.deepEqual(sinais.online([], 'eu', T0), [])
+})
+caso('sinais: estadoSelo', () => {
+  const pd = (minAtras: number) => ({ id: 'eu', seq: T0 - minAtras * MIN, enviadoEm: new Date(T0 - minAtras * MIN).toISOString() })
+  const eco = (seq: number) => ({ id: 'eu', seq, recebidoNaNuvem: new Date(T0).toISOString() })
+  assert.equal(sinais.estadoSelo({ pasta: false, pedidos: [pd(1)], agora: T0 }), 'oculto')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [], agora: T0 }), 'verificando')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(5)], agora: T0 }), 'verificando')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(5)], eco: eco(T0 - 5 * MIN), agora: T0 }), 'ok')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(21)], agora: T0 }), 'parado')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(31), pd(21), pd(1)], eco: eco(T0 - 31 * MIN), agora: T0 }), 'parado')
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(21), pd(11), pd(1)], eco: eco(T0 - 11 * MIN), agora: T0 }), 'ok')
+  // eco de uma sessão antiga (seq menor que todos os meus pedidos) não deixa verde
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(5)], eco: eco(T0 - 60 * MIN), agora: T0 }), 'verificando')
+})
+caso('sinais: iniciais, cor e texto', () => {
+  assert.equal(sinais.iniciais('Raul Gomes'), 'RG')
+  assert.equal(sinais.iniciais('antônio'), 'A')
+  assert.equal(sinais.iniciais('  Ana  Maria  Souza '), 'AS')
+  assert.equal(sinais.corDoId('x1'), sinais.corDoId('x1'))
+  assert.match(sinais.corDoId('qualquer'), /^#[0-9A-F]{6}$/i)
+  assert.equal(sinais.textoPresenca(sn('Raul', 2, { onde: 'relatório RKL' }), T0), 'Raul · relatório RKL · há 2 min')
+  assert.equal(sinais.textoPresenca(sn('Raul', 0.4), T0), 'Raul · início · agora')
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
