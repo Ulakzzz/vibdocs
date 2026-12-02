@@ -3,6 +3,7 @@
 // - VibDocs/sinais/pedidos/{id}.json pedido de eco, a cada 10 min (o fluxo "Eco dos sinais" vigia esta pasta)
 // - VibDocs/sinais/eco/{id}.json     resposta gravada pelo fluxo na nuvem
 // O eco prova que o que este PC grava chega ao SharePoint; sem eco o selo nunca fica verde.
+import { gravarTexto, lerTexto, listar, PASTA_VIBDOCS, subpasta } from './pasta'
 import type { Papel } from './usuarios'
 
 export interface Sinal {
@@ -69,4 +70,48 @@ export function corDoId(id: string): string {
 export function textoPresenca(s: Sinal, agora: number): string {
   const min = Math.floor((agora - Date.parse(s.enviadoEm)) / MIN)
   return `${s.nome} · ${s.onde} · ${min < 1 ? 'agora' : `há ${min} min`}`
+}
+
+// ---------- leitura e gravação na pasta ----------
+
+const PASTA = [PASTA_VIBDOCS, 'sinais']
+const nomeArq = (id: string) => `${id.replace(/[^\w-]/g, '_')}.json`
+
+export async function gravarSinal(raiz: FileSystemDirectoryHandle, s: Sinal) {
+  await gravarTexto(await subpasta(raiz, PASTA, true), nomeArq(s.id), JSON.stringify(s))
+}
+
+export async function gravarPedido(raiz: FileSystemDirectoryHandle, p: Pedido) {
+  await gravarTexto(await subpasta(raiz, [...PASTA, 'pedidos'], true), nomeArq(p.id), JSON.stringify(p))
+}
+
+/** Sinais de presença de todos (arquivos .json da pasta sinais; pedidos/ e eco/ ficam de fora). Arquivo ruim é ignorado. */
+export async function lerSinais(raiz: FileSystemDirectoryHandle): Promise<Sinal[]> {
+  let dir: FileSystemDirectoryHandle
+  try {
+    dir = await subpasta(raiz, PASTA)
+  } catch {
+    return []
+  }
+  const out: Sinal[] = []
+  for (const a of (await listar(dir)).arquivos) {
+    if (!a.name.endsWith('.json')) continue
+    try {
+      const s = JSON.parse(await (await a.getFile()).text()) as Sinal
+      if (s && typeof s.id === 'string' && typeof s.nome === 'string' && typeof s.enviadoEm === 'string') out.push(s)
+    } catch {
+      /* meio sincronizado ou só na nuvem: fica para a próxima leitura */
+    }
+  }
+  return out
+}
+
+export async function lerEco(raiz: FileSystemDirectoryHandle, id: string): Promise<Eco | undefined> {
+  try {
+    const txt = await lerTexto(await subpasta(raiz, [...PASTA, 'eco']), nomeArq(id))
+    const e = txt ? (JSON.parse(txt) as Eco) : undefined
+    return e && typeof e.seq === 'number' ? e : undefined
+  } catch {
+    return undefined
+  }
 }

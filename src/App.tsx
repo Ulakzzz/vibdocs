@@ -54,6 +54,7 @@ import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
 import { carregarTodas } from './lib/config'
+import { useSinais } from './lib/useSinais'
 import { definirUsuarioAcesso, usinaLiberada, usinasLiberadas } from './lib/acesso'
 
 type Aba = 'relatorio' | 'equipamentos' | 'anomalias'
@@ -160,6 +161,16 @@ export default function App() {
   const [aba, setAba] = useState<Aba>('equipamentos')
   // depois do login: página inicial (escolha da usina) e só então o editor
   const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios' | 'ajuda'>('inicio')
+  // presença e selo da nuvem (pasta VibDocs/sinais)
+  const areaAberta = tela === 'relatorio' ? (rel && !rel.avulso ? rel.sigla : sigla) : ''
+  const ondeEstou =
+    tela === 'relatorio'
+      ? areaAberta
+        ? `relatório ${areaAberta}`
+        : `usina ${usina}`
+      : ({ inicio: 'início', historico: 'histórico', banco: 'banco de dados', cadastros: 'cadastros', relatorios: 'busca de relatórios', ajuda: 'ajuda' } as const)[tela]
+  const sinais = useSinais({ raiz, usuario, usina: tela === 'relatorio' || tela === 'banco' ? usina : undefined, area: areaAberta || undefined, onde: ondeEstou })
+  void sinais
   // banco de vibração (Omnitrend): equipamento pedido por um botão "Banco"
   const [focoBanco, setFocoBanco] = useState<FocoBanco>()
   useEffect(() => {
