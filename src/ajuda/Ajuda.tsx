@@ -151,8 +151,8 @@ const SECOES: Secao[] = [
     titulo: 'Histórico preditivo',
     corpo: (
       <p>
-        A aba <b>Histórico</b> mostra o site Histórico Preditivo inteiro (com a senha dele). “Busca por equipamento” procura os relatórios antigos de
-        uma TAG; na página da anomalia, o botão <b>Relatórios antigos</b> já abre a busca no equipamento.
+        A aba <b>Histórico</b> mostra o site Histórico Preditivo inteiro (com a senha dele). Na página da anomalia, o botão <b>Relatórios
+        antigos</b> abre o Histórico com a TAG do equipamento já copiada: é só colar (Ctrl+V) na busca.
       </p>
     ),
   },

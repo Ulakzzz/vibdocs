@@ -5,7 +5,7 @@
 import { memo, useLayoutEffect, useRef } from 'react'
 import { CONDICOES, severidade } from '../lib/condicao'
 import { mesCurto } from '../lib/historico'
-import { textoGut } from '../lib/gut'
+import { linhasGut } from '../lib/gut'
 import { imagensVisiveis, numeracao, secaoLigada } from '../lib/secoes'
 import { calcularIndicadores } from '../lib/indicadores'
 import type { VisualModelo } from '../lib/modelo'
@@ -196,7 +196,7 @@ function PaginaAnomalia({
   const a = anomaliaDe(r, e)
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
-  const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
+  const linhaGut = secaoLigada(r, 'gut') ? linhasGut(a) : undefined
   const visiveis = imagensVisiveis(r, a)
   const situacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as const).filter(([, , t]) => t)
   const recomendacao = a.eixos.map((x) => [x.id, x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as const).filter(([, , t]) => t)
@@ -244,7 +244,13 @@ function PaginaAnomalia({
               ))}
             </tbody>
           </table>
-          {linhaGut && <p className="anom-gut">{linhaGut}</p>}
+          {linhaGut && (
+            <p className="anom-gut">
+              {linhaGut[0]}
+              <br />
+              {linhaGut[1]}
+            </p>
+          )}
         </div>
       </div>
       <div className="caixa-modelo">

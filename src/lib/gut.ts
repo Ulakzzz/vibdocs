@@ -60,11 +60,13 @@ export function calcularGut(g: Gut, criterios?: CriteriosGut): ResultadoGut {
   return { valor, bruto, prioridade: 'Sem nota PR', prazoDias: null, situacao: 'Pré-alerta', notaPR: false }
 }
 
-/** Linha do GUT no relatório: "GUT (Motivo) (G:3) x (U:4) x (T:5) = 60" (produto G×U×T, sem o fator de criticidade). */
-export function textoGut(a: Anomalia): string | undefined {
+/** GUT no relatório em duas linhas: "GUT (Motivo)" e "(G:3) x (U:4) x (T:5) = 60" (produto G×U×T, sem o fator de criticidade).
+ *  Espaços inseparáveis: cada linha nunca quebra no meio (nem na prévia nem no Word). */
+export function linhasGut(a: Anomalia): [string, string] | undefined {
   const g = a.gut
   if (!g?.modo?.trim()) return undefined
-  return `GUT (${g.modo.trim()}) (G:${g.g}) x (U:${g.u}) x (T:${g.t}) = ${g.g * g.u * g.t}`
+  const nb = (s: string) => s.replace(/ /g, ' ')
+  return [nb(`GUT (${g.modo.trim()})`), nb(`(G:${g.g}) x (U:${g.u}) x (T:${g.t}) = ${g.g * g.u * g.t}`)]
 }
 
 /** Conclusão desejada (prazo do laudo): data da coleta + prazo da faixa do GUT. */

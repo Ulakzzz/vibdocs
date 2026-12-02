@@ -184,11 +184,11 @@ function EditorAnomalia({
           <button
             type="button"
             className="bt bt-sec"
-            title="Buscar relatórios antigos deste equipamento no Histórico preditivo"
+            title="Abre o Histórico preditivo com a TAG copiada para colar na busca"
             onClick={() =>
               window.dispatchEvent(
                 new CustomEvent('vibdocs:historico', {
-                  detail: { busca: e.local, sugestoes: [...new Set([e.local, e.descricao, a.equipamento].filter(Boolean))] },
+                  detail: { busca: e.local },
                 }),
               )
             }

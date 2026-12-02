@@ -26,7 +26,7 @@ import {
 import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
-import { textoGut } from './gut'
+import { linhasGut } from './gut'
 import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { calcularIndicadores } from './indicadores'
 import { ALTURA_MODELO, graficoTiposFalha, graficosDoMes, LARGURA_MODELO, svgParaPng } from '../report/graficos'
@@ -301,7 +301,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
   const lSev = 2090
-  const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
+  const linhaGut = secaoLigada(r, 'gut') ? linhasGut(a) : undefined
   const campo = (k: string, v: string) => p([t(`${k}:`, { b: true }), t(` ${v}`)], { depois: 150, linha: 230 })
   const topo = new Table({
     width: { size: UTIL, type: WidthType.DXA },
@@ -368,7 +368,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
       spacing: { before: 0, after: 160 },
     }),
     topo,
-    ...(linhaGut ? [p([t(linhaGut, { b: true, pt: 9 })], { align: AlignmentType.RIGHT, antes: 80 })] : []),
+    ...(linhaGut ? [p([t(linhaGut[0], { b: true, pt: 9 }), new TextRun({ text: linhaGut[1], font: ARIAL, bold: true, size: 18, break: 1 })], { align: AlignmentType.RIGHT, antes: 80 })] : []),
     p([], { depois: 60 }),
     caixa('Situação:', situacao, true),
     p([], { depois: 60 }),

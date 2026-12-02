@@ -8,7 +8,7 @@ import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
 import { ALTURA_MODELO, graficoTiposFalha, LARGURA_MODELO, svgParaPng } from '../report/graficos'
-import { textoGut } from './gut'
+import { linhasGut } from './gut'
 import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { ehTitulo, novoPrefixo } from './titulosModelo'
 import { calcularIndicadores } from './indicadores'
@@ -394,12 +394,12 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
       if (p && textoP(p).trim() !== nome) trocarTexto(p, nome)
     })
     // linha do GUT logo abaixo do farol (lado oposto à Nota PR)
-    const linhaGut = secaoLigada(r, 'gut') ? textoGut(a) : undefined
+    const linhaGut = secaoLigada(r, 'gut') ? linhasGut(a) : undefined
     if (linhaGut)
       tbl.after(
         frag(
           doc,
-          `<w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(linhaGut)}</w:t></w:r></w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(linhaGut[0])}</w:t><w:br/><w:t xml:space="preserve">${esc(linhaGut[1])}</w:t></w:r></w:p>`,
         )[0],
       )
   }

@@ -48,7 +48,7 @@ import { guardarImagem } from './lib/imagens'
 import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
-import { TelaHistorico, type PedidoHistorico } from './historico/TelaHistorico'
+import { TelaHistorico } from './historico/TelaHistorico'
 import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
@@ -147,16 +147,16 @@ export default function App() {
     addEventListener('vibdocs:banco', pedido)
     return () => removeEventListener('vibdocs:banco', pedido)
   }, [])
-  // página do Histórico preditivo: busca pedida (ex.: pelo botão da anomalia)
-  const [buscaHP, setBuscaHP] = useState<PedidoHistorico>({ busca: '', sugestoes: [], n: 0 })
+  // página do Histórico preditivo (o site dele fica montado depois da primeira visita)
   const [historicoAberto, setHistoricoAberto] = useState(false)
   useEffect(() => {
     if (tela === 'historico') setHistoricoAberto(true)
   }, [tela])
   useEffect(() => {
     const pedido = (ev: Event) => {
-      const d = (ev as CustomEvent<{ busca: string; sugestoes?: string[] }>).detail
-      setBuscaHP((x) => ({ busca: d.busca, sugestoes: d.sugestoes ?? [], n: x.n + 1 }))
+      // botão "Relatórios antigos" da anomalia: abre o Histórico e deixa a TAG copiada para colar na busca dele
+      const d = (ev as CustomEvent<{ busca: string }>).detail
+      if (d.busca) void navigator.clipboard?.writeText(d.busca).then(() => avisar(`TAG ${d.busca} copiada: cole na busca do Histórico (Ctrl+V).`, 'info'), () => {})
       comTransicao(() => setTela('historico'))
     }
     addEventListener('vibdocs:historico', pedido)
@@ -958,10 +958,7 @@ export default function App() {
             title="Histórico preditivo (relatórios antigos)"
             aria-label="Histórico preditivo"
             onClick={() =>
-              comTransicao(() => {
-                setBuscaHP((x) => ({ busca: '', sugestoes: [], n: x.n + 1 })) // botão da barra: site completo
-                setTela('historico')
-              })
+              comTransicao(() => setTela('historico'))
             }
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1042,7 +1039,7 @@ export default function App() {
 
         {(historicoAberto || tela === 'historico') && (
           <main className="min-w-0 flex-1 overflow-hidden" hidden={tela !== 'historico'}>
-            <TelaHistorico pedido={buscaHP} />
+            <TelaHistorico />
           </main>
         )}
         {tela === 'cadastros' ? (

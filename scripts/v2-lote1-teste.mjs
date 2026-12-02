@@ -31,8 +31,9 @@ const marcarGut = async () => {
   await pg.waitForTimeout(600)
 }
 await marcarGut()
-const linhas = await pg.locator('.so-impressao .anom-gut').allInnerTexts()
-confere(linhas.includes('GUT (Desalinhamento) (G:3) x (U:4) x (T:5) = 60'), `linha do GUT na prévia: ${JSON.stringify(linhas)}`)
+const linhas = (await pg.locator('.so-impressao .anom-gut').allInnerTexts()).map((t) => t.replace(/ /g, ' '))
+const comQuebra = await pg.locator('.so-impressao .anom-gut').evaluateAll((l) => l.some((e) => !!e.querySelector('br')))
+confere(comQuebra && linhas.includes('GUT (Desalinhamento)(G:3) x (U:4) x (T:5) = 60'), `linha do GUT na prévia: ${JSON.stringify(linhas)}`)
 await foto('v2-gut')
 // a mesma linha no Word exportado
 const textoDoWord = async () => {
@@ -46,7 +47,7 @@ const textoDoWord = async () => {
   return (await zip.file('word/document.xml').async('string')).replace(/<[^>]+>/g, '')
 }
 const docx = await textoDoWord()
-confere(docx.includes('GUT (Desalinhamento) (G:3) x (U:4) x (T:5) = 60'), 'linha do GUT no Word')
+confere(docx.replace(/ /g, ' ').includes('GUT (Desalinhamento)') && docx.replace(/ /g, ' ').includes('(G:3) x (U:4) x (T:5) = 60'), 'linha do GUT no Word')
 
 if (process.argv.includes('--ordem')) {
   // tarefa 3: GUT depois de "Observações adicionais"; balão ao passar o mouse
@@ -96,7 +97,7 @@ await pg.getByRole('checkbox', { name: 'Linha do GUT' }).uncheck()
 await pg.waitForTimeout(400)
 confere((await pg.locator('.so-impressao .anom-gut').count()) === 0, 'linha do GUT some ao desligar')
 const docx2 = await textoDoWord()
-confere(!docx2.includes('Índice de execução') && !docx2.includes('GUT (Desalinhamento)'), 'Word respeita as seções desligadas')
+confere(!docx2.includes('Índice de execução') && !docx2.replace(/ /g, ' ').includes('GUT (Desalinhamento)'), 'Word respeita as seções desligadas')
 
 confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
 await nav.close()

@@ -27,14 +27,15 @@ caso('juntarParagrafo: padrão e técnico em linhas separadas', () => {
   assert.equal(rel.juntarParagrafo('', 'B.'), 'B.')
 })
 
-caso('textoGut: formato da linha do GUT no relatório', () => {
+caso('linhasGut: GUT em duas linhas (título e conta), sem quebra dentro de cada uma', () => {
   const base = { equipamento: '', dataMedicao: '', reincidenteDesde: '', notasPR: '', eixos: [], imagens: [] }
-  assert.equal(
-    gut.textoGut({ ...base, gut: { modo: 'Desalinhamento', g: 3, u: 4, t: 5, criticidade: 'P' } }),
-    'GUT (Desalinhamento) (G:3) x (U:4) x (T:5) = 60',
-  )
-  assert.equal(gut.textoGut({ ...base, gut: { modo: '', g: 3, u: 4, t: 5, criticidade: 'A' } }), undefined)
-  assert.equal(gut.textoGut(base), undefined)
+  const nb = (s: string) => s.replace(/ /g, ' ')
+  assert.deepEqual(gut.linhasGut({ ...base, gut: { modo: 'Rigidez estrutural', g: 3, u: 4, t: 5, criticidade: 'P' } }), [
+    nb('GUT (Rigidez estrutural)'),
+    nb('(G:3) x (U:4) x (T:5) = 60'),
+  ])
+  assert.equal(gut.linhasGut({ ...base, gut: { modo: '', g: 3, u: 4, t: 5, criticidade: 'A' } }), undefined)
+  assert.equal(gut.linhasGut(base), undefined)
 })
 
 caso('mesAnterior', () => {

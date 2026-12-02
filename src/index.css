@@ -1182,7 +1182,7 @@ select option:checked {
 }
 .anom-gut {
   margin-top: 2mm;
-  max-width: 62mm;
+  white-space: nowrap;
   font-size: 9pt;
   font-weight: 700;
   line-height: 1.25;
