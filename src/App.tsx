@@ -24,6 +24,7 @@ import {
   type Usuario,
 } from './lib/usuarios'
 import { PainelAnomalias } from './editor/PainelAnomalias'
+import { ColetasDoBanco } from './editor/ColetasDoBanco'
 import { PainelEquipamentos } from './editor/PainelEquipamentos'
 import { PainelRelatorio } from './editor/PainelRelatorio'
 import {
@@ -1177,6 +1178,7 @@ export default function App() {
                         opcoes={(Object.keys(STATUS_RELATORIO) as StatusRelatorio[]).map((k) => ({ valor: k, rotulo: STATUS_RELATORIO[k].nome, cor: STATUS_RELATORIO[k].cor }))}
                       />
                     </div>
+                    <ColetasDoBanco r={rel} raiz={raiz} atualizar={atualizar} />
                     <div className="min-h-0 flex-1 overflow-auto">
                       {aba === 'relatorio' && <PainelRelatorio r={rel} atualizar={atualizar} tecnicos={tecnicos} raiz={raiz} />}
                       {aba === 'equipamentos' && <PainelEquipamentos r={rel} atualizar={atualizar} aoMudarCondicao={gravarNaPlanilha} />}

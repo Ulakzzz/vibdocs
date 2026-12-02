@@ -228,14 +228,20 @@ function EditorAnomalia({
           <Texto valor={a.equipamento} mudar={(v) => mudar((an) => ({ ...an, equipamento: v }))} />
         </Campo>
         <Campo rotulo={rotulosUsina(r.usina).data}>
-          <Texto valor={a.dataMedicao} placeholder="dd/mm/aa" mudar={(v) => mudar((an) => ({ ...an, dataMedicao: v }))} />
+          <Texto valor={a.dataMedicao} placeholder="dd/mm/aa" mudar={(v) => mudar((an) => ({ ...an, dataMedicao: v, dataMedicaoAuto: undefined }))} />
+          {a.dataMedicaoAuto && a.dataMedicao && (
+            <small className="mt-1 block text-xs text-cinza" data-data-auto>
+              <span className="mr-1 rounded-full bg-sinal px-1.5 font-semibold text-preto">do banco</span>
+              última coleta no Omnitrend. Digite para substituir.
+            </small>
+          )}
           {!a.dataMedicao &&
             (() => {
               const d = ultimaColetaDoBanco(e.local)
               const txt = d?.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
               return (
                 d && (
-                  <button type="button" className="mt-1 text-xs underline decoration-sinal decoration-2 underline-offset-2" onClick={() => mudar((an) => ({ ...an, dataMedicao: txt! }))}>
+                  <button type="button" className="mt-1 text-xs underline decoration-sinal decoration-2 underline-offset-2" onClick={() => mudar((an) => ({ ...an, dataMedicao: txt!, dataMedicaoAuto: true }))}>
                     Usar a última medição do banco: {txt}
                   </button>
                 )

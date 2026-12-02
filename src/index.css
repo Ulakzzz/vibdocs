@@ -3087,3 +3087,14 @@ fieldset.somente-leitura {
   background: var(--color-sinal-claro);
   padding: 0.85rem 1rem;
 }
+.coletas-lendo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.25rem 0.25rem;
+  border-radius: 10px;
+  background: var(--color-nevoa);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-grafite);
+}
