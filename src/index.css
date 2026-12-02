@@ -3133,3 +3133,52 @@ fieldset.somente-leitura {
   border: 0;
   background: var(--color-superficie);
 }
+/* ---------- Ajuda ---------- */
+.ajuda-indice {
+  display: block;
+  border-radius: 8px;
+  padding: 0.3rem 0.5rem;
+}
+.ajuda-indice:hover {
+  background: var(--color-sinal-claro);
+}
+.ajuda-secao {
+  scroll-margin-top: 1.5rem;
+}
+.ajuda-passos {
+  counter-reset: passo;
+  display: grid;
+  gap: 0.6rem;
+}
+.ajuda-passos > li {
+  counter-increment: passo;
+  position: relative;
+  padding-left: 2.2rem;
+}
+.ajuda-passos > li::before {
+  content: counter(passo);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-sinal);
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.ajuda-lista {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.ajuda-dica {
+  border-left: 3px solid var(--color-sinal);
+  padding-left: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-grafite);
+}

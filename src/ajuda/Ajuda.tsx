@@ -1,0 +1,240 @@
+// Guia de uso do VibDocs: passo a passo de cada parte do site (criar, preencher, salvar e exportar o relatório…).
+import type { ReactNode } from 'react'
+
+interface Secao {
+  id: string
+  titulo: string
+  corpo: ReactNode
+}
+
+const Passos = ({ itens }: { itens: ReactNode[] }) => (
+  <ol className="ajuda-passos">
+    {itens.map((x, i) => (
+      <li key={i}>{x}</li>
+    ))}
+  </ol>
+)
+
+const SECOES: Secao[] = [
+  {
+    id: 'comecar',
+    titulo: 'Primeiro acesso',
+    corpo: (
+      <>
+        <p>O VibDocs funciona no Edge ou no Chrome de um computador. Os dados ficam no SharePoint; o site lê a pasta que o OneDrive sincroniza.</p>
+        <Passos
+          itens={[
+            <>Abra o OneDrive e confira que a pasta “Integração de Dados Pruftechnik MGS VSB – Documentos” está sincronizada.</>,
+            <>No VibDocs, clique em <b>Escolher pasta</b> e selecione essa pasta. O navegador pede permissão: clique em <b>Permitir</b>.</>,
+            <>Escolha seu nome e digite a senha. Primeira vez? Clique em <b>Criar conta</b>: a conta fica aguardando até o administrador aprovar.</>,
+          ]}
+        />
+        <p className="ajuda-dica">Sem a pasta, dá para importar a planilha de controle (.xlsx) e baixar o rascunho; mas nada fica salvo no SharePoint.</p>
+      </>
+    ),
+  },
+  {
+    id: 'criar',
+    titulo: 'Criar um relatório',
+    corpo: (
+      <>
+        <Passos
+          itens={[
+            <>No <b>Início</b>, clique na usina. Escolha o mês e a área (sigla) no topo da tela.</>,
+            <>
+              O VibDocs lê a planilha de controle do mês e monta o relatório: equipamentos, condições e o histórico dos meses anteriores. Se a área
+              já tem rascunho, ele abre de onde parou.
+            </>,
+            <>
+              Situações que se repetem? Na aba <b>Relatório</b>, use <b>Herdar do mês anterior</b>: as anomalias do mês passado vêm para os mesmos
+              equipamentos (a data da medição fica em branco).
+            </>,
+            <>
+              Relatório fora da planilha? Use o <b>+</b> da barra lateral (relatório avulso).
+            </>,
+          ]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'anomalias',
+    titulo: 'Preencher as anomalias',
+    corpo: (
+      <>
+        <Passos
+          itens={[
+            <>
+              Na aba <b>Equipamentos</b>, confira a condição de cada um (1 a 4). Alerta e alarme viram páginas de anomalia.
+            </>,
+            <>
+              Na aba <b>Anomalias</b>, escolha o equipamento à esquerda. No topo aparece a <b>nota do equipamento</b>, se houver (o que a equipe já
+              sabe dele). Use “Adicionar nota” para registrar algo que o próximo técnico precisa saber.
+            </>,
+            <>
+              Data da medição: com o equipamento vinculado ao banco do Omnitrend, ela vem sozinha da última coleta (selo <b>do banco</b>). Digite
+              para trocar.
+            </>,
+            <>
+              Em cada parte (motor, bomba…), escolha a <b>falha</b>: os textos padrão de situação e recomendação entram sozinhos. O que você escrever
+              no campo do técnico sai numa linha abaixo.
+            </>,
+            <>Arraste ou cole as imagens (tendência, espectro, foto). Em “Posição livre”, ajuste na prévia.</>,
+            <>
+              Por último, o <b>GUT</b>: escolha o modo de falha e as notas G, U e T (passe o mouse para ver o critério de cada nota). Ele define a
+              condição e sai no relatório abaixo do quadro de alarme.
+            </>,
+            <>Clique em <b>Finalizar</b> quando a página estiver pronta.</>,
+          ]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'salvar',
+    titulo: 'Salvar, escolher o conteúdo e exportar',
+    corpo: (
+      <>
+        <Passos
+          itens={[
+            <>
+              O rascunho é <b>salvo sozinho</b> 1,5 s depois de cada alteração, no navegador e na pasta do SharePoint (o ponto verde no topo mostra
+              “salvo”). Ctrl+Z desfaz.
+            </>,
+            <>
+              Na aba <b>Relatório</b>, em <b>Conteúdo do relatório</b>, desmarque o que não deve sair (gráficos de tendência, indicadores de
+              execução, linha do GUT…). A numeração se ajusta.
+            </>,
+            <>
+              Confira na <b>prévia</b> (lado direito) e exporte em <b>Exportar PDF</b> ou <b>Exportar Word</b>. Com o modelo do Word carregado, o
+              arquivo sai no layout do modelo.
+            </>,
+            <>
+              Mude o status para <b>Emitido</b> ao enviar. O arquivo fica guardado em VibDocs/emitidos no SharePoint.
+            </>,
+          ]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'bancos',
+    titulo: 'Bancos de vibração (Omnitrend)',
+    corpo: (
+      <>
+        <Passos
+          itens={[
+            <>
+              Na barra lateral, abra <b>Banco de vibração</b>, escolha a usina e o banco. Ou use <b>Abrir arquivo .mdb</b> para um banco que não
+              está na pasta.
+            </>,
+            <>Escolha a máquina: tendência dos globais, alarmes e espectro. “Só as coletadas no último mês” filtra o que foi medido agora.</>,
+            <>
+              No espectro: arraste para dar zoom, use harmônicos, bandas laterais, delta e as frequências de rolamento do banco. “Enviar ao relatório”
+              leva o gráfico para a anomalia.
+            </>,
+            <>
+              <b>Vincule</b> cada TAG da planilha à máquina do banco uma vez: depois disso a data da medição e os gráficos vêm sozinhos.
+            </>,
+          ]}
+        />
+        <p className="ajuda-dica">
+          Banco “só na nuvem” não abre com o OneDrive fechado. Abra o OneDrive (ele baixa o arquivo) ou baixe o .mdb do SharePoint.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'historico',
+    titulo: 'Histórico preditivo',
+    corpo: (
+      <p>
+        A aba <b>Histórico</b> mostra o site Histórico Preditivo inteiro (com a senha dele). “Busca por equipamento” procura os relatórios antigos de
+        uma TAG; na página da anomalia, o botão <b>Relatórios antigos</b> já abre a busca no equipamento.
+      </p>
+    ),
+  },
+  {
+    id: 'admin',
+    titulo: 'Administração',
+    corpo: (
+      <>
+        <Passos
+          itens={[
+            <>
+              Menu da conta (bolinha com a inicial) › <b>Usuários e acesso</b>: aprove contas novas, escolha o papel (Administrador, Editor, Leitor)
+              e as usinas de cada pessoa.
+            </>,
+            <>
+              <b>Cadastros</b>: critérios do GUT, textos padrão, nomes do farol, textos do relatório, equipamentos (nome, localização, foto e nota)
+              e os links dos fluxos.
+            </>,
+            <>
+              <b>Atualizar dados</b> (no Início): abre os fluxos do Power Automate que copiam os bancos e as planilhas das usinas. Clique em
+              “Executar” na página do fluxo.
+            </>,
+          ]}
+        />
+        <p className="ajuda-dica">O acesso aos arquivos em si é a permissão do SharePoint; o VibDocs controla o que cada pessoa vê e edita no site.</p>
+      </>
+    ),
+  },
+  {
+    id: 'problemas',
+    titulo: 'Problemas comuns',
+    corpo: (
+      <ul className="ajuda-lista">
+        <li>
+          <b>“Não consegui ler o banco”</b>: OneDrive fechado ou arquivo só na nuvem. Abra o OneDrive.
+        </li>
+        <li>
+          <b>Minha conta não aparece</b>: ela está aguardando aprovação do administrador.
+        </li>
+        <li>
+          <b>Não consigo editar</b>: seu perfil é Leitor ou o relatório é de uma usina que não está liberada para você.
+        </li>
+        <li>
+          <b>Planilha do mês não aparece</b>: o fluxo copia as planilhas para a pasta central; peça ao administrador para rodar “Atualizar dados”.
+        </li>
+        <li>
+          <b>Nunca apague a pasta sincronizada</b> do computador para liberar espaço: isso apaga no SharePoint. Use “Liberar espaço” no OneDrive.
+        </li>
+      </ul>
+    ),
+  },
+]
+
+export function Ajuda() {
+  return (
+    <div className="mx-auto w-full max-w-6xl px-6 pt-8 pb-16 lg:px-10">
+      <header className="surgir-lista">
+        <p className="text-sm text-cinza">Ajuda</p>
+        <h1 className="titulo-grande mt-1 text-4xl">Como usar o VibDocs</h1>
+        <p className="mt-2 max-w-2xl text-grafite">Do primeiro acesso ao relatório emitido, passo a passo.</p>
+      </header>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[14rem_1fr]">
+        <nav aria-label="Seções da ajuda" className="lg:sticky lg:top-6 lg:self-start">
+          <ol className="space-y-1 text-sm">
+            {SECOES.map((s, i) => (
+              <li key={s.id}>
+                <a className="ajuda-indice" href={`#ajuda-${s.id}`}>
+                  <span className="text-cinza">{i + 1}.</span> {s.titulo}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="space-y-6">
+          {SECOES.map((s, i) => (
+            <section key={s.id} id={`ajuda-${s.id}`} className="cartao-inicio ajuda-secao" aria-labelledby={`ajuda-t-${s.id}`}>
+              <h2 id={`ajuda-t-${s.id}`} className="titulo text-xl">
+                <span className="text-cinza">{i + 1}.</span> {s.titulo}
+              </h2>
+              <div className="mt-3 space-y-3 text-[15px] leading-relaxed">{s.corpo}</div>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

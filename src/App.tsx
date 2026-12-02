@@ -49,6 +49,7 @@ import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
 import { TelaHistorico } from './historico/TelaHistorico'
+import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
@@ -134,7 +135,7 @@ export default function App() {
   const [rel, setRel] = useState<Relatorio>()
   const [aba, setAba] = useState<Aba>('equipamentos')
   // depois do login: página inicial (escolha da usina) e só então o editor
-  const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios'>('inicio')
+  const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios' | 'ajuda'>('inicio')
   // banco de vibração (Omnitrend): equipamento pedido por um botão "Banco"
   const [focoBanco, setFocoBanco] = useState<FocoBanco>()
   useEffect(() => {
@@ -819,6 +820,7 @@ export default function App() {
   const itensPaleta: ItemPaleta[] = [
     { id: 'a-inicio', grupo: 'Ações', rotulo: 'Ir para o início', fazer: () => comTransicao(() => setTela('inicio')) },
     { id: 'a-cad', grupo: 'Ações', rotulo: 'Cadastros (critérios do GUT, textos padrão, farol, equipamentos)', fazer: () => comTransicao(() => setTela('cadastros')) },
+    { id: 'a-ajuda', grupo: 'Ações', rotulo: 'Ajuda: como usar o VibDocs (guia passo a passo)', fazer: () => comTransicao(() => setTela('ajuda')) },
     { id: 'a-rels', grupo: 'Ações', rotulo: 'Buscar relatórios / exportar resumo em Excel', fazer: () => comTransicao(() => setTela('relatorios')) },
     {
       id: 'a-banco',
@@ -962,6 +964,19 @@ export default function App() {
             <IcMais />
           </button>
           <div className="flex-1" />
+          <button
+            className="trilho-item"
+            aria-current={tela === 'ajuda' ? 'page' : undefined}
+            title="Ajuda: como usar o VibDocs"
+            aria-label="Ajuda"
+            onClick={() => comTransicao(() => setTela('ajuda'))}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" />
+              <path d="M12 17.2h.01" />
+            </svg>
+          </button>
           <BotaoTema className="trilho-item" />
           {usuario && (
             <details className="relative">
@@ -1024,6 +1039,10 @@ export default function App() {
         ) : tela === 'historico' ? (
           <main className="min-w-0 flex-1 overflow-hidden">
             <TelaHistorico key={buscaHP.n} buscaInicial={buscaHP.busca} sugestoes={buscaHP.sugestoes} />
+          </main>
+        ) : tela === 'ajuda' ? (
+          <main className="min-w-0 flex-1 overflow-auto">
+            <Ajuda />
           </main>
         ) : tela === 'inicio' ? (
           <main className="min-w-0 flex-1 overflow-auto">
