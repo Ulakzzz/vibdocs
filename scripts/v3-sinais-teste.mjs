@@ -48,6 +48,8 @@ await pg.locator('input[type=password]').fill(SENHA)
 await pg.getByRole('button', { name: /^Entrar/ }).click()
 await pg.waitForTimeout(3000)
 
+const pc = await pg.evaluate(() => localStorage.getItem('vibdocs.pc'))
+const chave = `${eu}-${pc}`
 const ler = (caminho) =>
   pg.evaluate(async (partes) => {
     let d = await window.__raizTeste()
@@ -67,10 +69,10 @@ const gravar = (caminho, obj) =>
   )
 
 // Tarefa 2: arquivos gravados
-const sinal = await ler(['VibDocs', 'sinais', `${eu}.json`]).catch(() => undefined)
+const sinal = await ler(['VibDocs', 'sinais', `${chave}.json`]).catch(() => undefined)
 confere(sinal?.id === eu && sinal?.nome === 'Teste Sinais' && !!sinal?.enviadoEm && !!sinal?.onde, `sinal de presença gravado ${JSON.stringify(sinal)}`)
-const pedido = await ler(['VibDocs', 'sinais', 'pedidos', `${eu}.json`]).catch(() => undefined)
-confere(pedido?.id === eu && typeof pedido?.seq === 'number', `pedido de eco gravado ${JSON.stringify(pedido)}`)
+const pedido = await ler(['VibDocs', 'sinais', 'pedidos', `${chave}.json`]).catch(() => undefined)
+confere(!!pc && pedido?.id === chave && typeof pedido?.seq === 'number', `pedido de eco gravado ${JSON.stringify(pedido)}`)
 
 if (process.argv.includes('--so-arquivos')) {
   await nav.close()
@@ -83,20 +85,21 @@ await gravar(['VibDocs', 'sinais', 'outra.json'], { id: 'outra', nome: 'Ana Souz
 await gravar(['VibDocs', 'sinais', 'velho.json'], { id: 'velho', nome: 'Velho', papel: 'tecnico', usina: 'Barreiro', onde: 'início', enviadoEm: new Date(Date.now() - 10 * 60000).toISOString() })
 await pg.evaluate(() => window.dispatchEvent(new Event('vibdocs:sinais')))
 await pg.waitForTimeout(800)
-const cartao = pg.locator('.cartao-usina', { hasText: 'Barreiro' })
+const cartao = pg.locator('.cartao-usina-caixa', { hasText: 'Barreiro' })
 const rostos = cartao.getByLabel('1 online')
 confere((await rostos.count()) === 1, 'cartão de Barreiro mostra 1 online (o sinal antigo não conta)')
+confere((await pg.locator('button [aria-label="1 online"]').count()) === 0, 'rostos fora do botão do cartão (HTML válido, teclado alcança o balão)')
 await rostos.hover()
 await pg.waitForTimeout(300)
 const balao = await pg.locator('.rostos-balao').first().textContent().catch(() => '')
 confere(/Ana Souza · relatório RKL/.test(balao ?? ''), `balão diz onde a pessoa está: ${balao}`)
 if (process.env.FOTO) await pg.screenshot({ path: `${process.env.FOTO}-inicio.png` })
-confere((await pg.locator('.cartao-usina', { hasText: 'Mineração' }).getByLabel(/online/).count()) === 0, 'Mineração sem ninguém online')
+confere((await pg.locator('.cartao-usina-caixa', { hasText: 'Mineração' }).getByLabel(/online/).count()) === 0, 'Mineração sem ninguém online')
 
 const selo = pg.locator('.selo-nuvem')
 confere(/verificando/i.test((await selo.textContent()) ?? ''), `selo começa verificando: ${await selo.textContent()}`)
-const p2 = await ler(['VibDocs', 'sinais', 'pedidos', `${eu}.json`])
-await gravar(['VibDocs', 'sinais', 'eco', `${eu}.json`], { id: eu, seq: p2.seq, recebidoNaNuvem: agora() })
+const p2 = await ler(['VibDocs', 'sinais', 'pedidos', `${chave}.json`])
+await gravar(['VibDocs', 'sinais', 'eco', `${chave}.json`], { id: chave, seq: p2.seq, recebidoNaNuvem: agora() })
 await pg.evaluate(() => window.dispatchEvent(new Event('vibdocs:sinais')))
 await pg.waitForTimeout(800)
 confere(/salvo na nuvem/i.test((await selo.textContent()) ?? ''), `eco volta → verde: ${await selo.textContent()}`)

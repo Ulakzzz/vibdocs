@@ -233,18 +233,16 @@ export function Inicio(p: {
         {usinasLiberadas(USINAS).map((u, i) => {
           const r = resumos[u]
           return (
-            <button key={u} className="cartao-usina surgir-lista text-left" style={{ ['--i' as string]: i + 1 }} onClick={() => p.abrirUsina(u)}>
+            <div key={u} className="cartao-usina-caixa relative">
+            <button className="cartao-usina surgir-lista h-full w-full text-left" style={{ ['--i' as string]: i + 1 }} onClick={() => p.abrirUsina(u)}>
               <span className="malha-cartao" aria-hidden />
               <span className="relative flex items-start justify-between gap-3">
                 <span>
                   <span className="titulo block text-2xl">{u}</span>
                   <span className="mt-1 block text-sm text-cinza">{DESCRICAO[u]}</span>
                 </span>
-                <span className="flex items-center gap-3">
-                  <Rostos pessoas={(p.presenca ?? []).filter((s) => s.usina === u)} />
-                  <span className="seta-cartao" aria-hidden>
-                    →
-                  </span>
+                <span className="seta-cartao" aria-hidden>
+                  →
                 </span>
               </span>
               {p.raiz ? (
@@ -266,6 +264,9 @@ export function Inicio(p: {
                 <span className="relative mt-6 block text-xs text-cinza">Dados: {p.fonte}</span>
               )}
             </button>
+            {/* fora do botão: HTML válido e o teclado alcança o balão */}
+            <Rostos className="rostos-cartao" pessoas={(p.presenca ?? []).filter((s) => s.usina === u)} />
+            </div>
           )
         })}
       </div>

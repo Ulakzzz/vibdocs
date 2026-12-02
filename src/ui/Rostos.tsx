@@ -7,7 +7,7 @@ export function Rostos({ pessoas, max = 3, className = '' }: { pessoas: Sinal[];
   const vis = pessoas.slice(0, max)
   const resto = pessoas.length - vis.length
   return (
-    <span className={`rostos ${className}`} tabIndex={0} role="group" aria-label={`${pessoas.length} online`} onClick={(e) => e.stopPropagation()}>
+    <span className={`rostos ${className}`} tabIndex={0} role="group" aria-label={`${pessoas.length} online`}>
       {vis.map((s) => (
         <span key={s.id} className="rosto" style={{ background: corDoId(s.id) }} aria-hidden>
           {iniciais(s.nome)}

@@ -273,7 +273,15 @@ caso('sinais: estadoSelo', () => {
   assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(31), pd(21), pd(1)], eco: eco(T0 - 31 * MIN), agora: T0 }), 'parado')
   assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(21), pd(11), pd(1)], eco: eco(T0 - 11 * MIN), agora: T0 }), 'ok')
   // eco de uma sessão antiga (seq menor que todos os meus pedidos) não deixa verde
+  // revisão: eco que não responde exatamente a um pedido desta sessão (outro PC) não deixa verde
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(5)], eco: eco(T0 - 1 * MIN), agora: T0 }), 'verificando')
+  // revisão: o verde precisa de prova recente (pedido respondido feito há no máximo 25 min)
+  assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(30)], eco: eco(T0 - 30 * MIN), agora: T0 }), 'verificando')
   assert.equal(sinais.estadoSelo({ pasta: true, pedidos: [pd(5)], eco: eco(T0 - 60 * MIN), agora: T0 }), 'verificando')
+})
+caso('sinais: chave por computador', () => {
+  assert.equal(sinais.chaveSinal('u-1', 'ab12'), 'u-1-ab12')
+  assert.notEqual(sinais.chaveSinal('u-1', 'ab12'), sinais.chaveSinal('u-1', 'cd34'))
 })
 caso('sinais: iniciais, cor e texto', () => {
   assert.equal(sinais.iniciais('Raul Gomes'), 'RG')

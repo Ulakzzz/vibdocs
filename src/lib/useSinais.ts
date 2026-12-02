@@ -3,7 +3,7 @@
 // Leitura dos outros e do eco: a cada 60 s (ou já, com o evento "vibdocs:sinais").
 // Aba escondida há mais de 5 min: para de gravar até a pessoa voltar.
 import { useEffect, useRef, useState } from 'react'
-import { estadoSelo, gravarPedido, gravarSinal, lerEco, lerSinais, online, type Eco, type EstadoSelo, type Pedido, type Sinal } from './sinais'
+import { chaveSinal, estadoSelo, gravarPedido, gravarSinal, idDoComputador, lerEco, lerSinais, online, type Eco, type EstadoSelo, type Pedido, type Sinal } from './sinais'
 import type { Usuario } from './usuarios'
 
 const MIN = 60000
@@ -26,6 +26,8 @@ export function useSinais(p: {
   lugar.current = { usina, area, onde }
 
   const ativo = !!raiz && !!usuario
+  // um arquivo por pessoa e por computador: dois PCs da mesma pessoa não se confundem
+  const chave = usuario ? chaveSinal(usuario.id, idDoComputador()) : ''
   const parado = () => escondidoDesde.current !== undefined && Date.now() - escondidoDesde.current > 5 * MIN
 
   // presença
@@ -44,7 +46,7 @@ export function useSinais(p: {
           area: l.area,
           onde: l.onde,
           enviadoEm: new Date().toISOString(),
-        })
+        }, chave)
         if (vivo) setErroGravar(false)
       } catch {
         if (vivo) setErroGravar(true)
@@ -57,33 +59,39 @@ export function useSinais(p: {
       clearTimeout(t0)
       clearInterval(t)
     }
-  }, [ativo, raiz, usuario, usina, area, onde])
+  }, [ativo, raiz, usuario, chave, usina, area, onde])
 
   // pedido de eco
   useEffect(() => {
     if (!ativo) return
     setPedidos([])
+    let vivo = true
     const pedir = async () => {
       if (parado()) return
-      const ped: Pedido = { id: usuario.id, seq: Date.now(), enviadoEm: new Date().toISOString() }
+      const ped: Pedido = { id: chave, seq: Date.now(), enviadoEm: new Date().toISOString() }
       try {
         await gravarPedido(raiz, ped)
-        setPedidos((l) => [...l.slice(-11), ped])
       } catch {
-        /* sem gravação não há o que esperar; a presença mostra o erro */
+        /* não gravou: o pedido conta mesmo assim, para o selo ficar âmbar se continuar sem resposta */
       }
+      if (vivo) setPedidos((l) => [...l.slice(-11), ped])
     }
     void pedir()
     const t = setInterval(pedir, 10 * MIN)
-    return () => clearInterval(t)
-  }, [ativo, raiz, usuario])
+    window.addEventListener('vibdocs:pedir', pedir)
+    return () => {
+      vivo = false
+      clearInterval(t)
+      window.removeEventListener('vibdocs:pedir', pedir)
+    }
+  }, [ativo, raiz, usuario, chave])
 
   // leitura dos outros e do eco
   useEffect(() => {
     if (!ativo) return
     let vivo = true
     const ler = async () => {
-      const [s, e] = await Promise.all([lerSinais(raiz).catch(() => []), lerEco(raiz, usuario.id)])
+      const [s, e] = await Promise.all([lerSinais(raiz).catch(() => []), lerEco(raiz, chave)])
       if (!vivo) return
       setTodos(s)
       setEco(e)
@@ -97,7 +105,7 @@ export function useSinais(p: {
       clearInterval(t)
       window.removeEventListener('vibdocs:sinais', ler)
     }
-  }, [ativo, raiz, usuario])
+  }, [ativo, raiz, usuario, chave])
 
   // aba escondida
   useEffect(() => {
@@ -106,7 +114,11 @@ export function useSinais(p: {
       else {
         const voltou = parado()
         escondidoDesde.current = undefined
-        if (voltou) window.dispatchEvent(new Event('vibdocs:sinais'))
+        if (voltou) {
+          // voltou depois de muito tempo: prova nova já (o verde antigo não vale mais)
+          window.dispatchEvent(new Event('vibdocs:pedir'))
+          window.dispatchEvent(new Event('vibdocs:sinais'))
+        }
       }
     }
     document.addEventListener('visibilitychange', mudou)

@@ -3272,3 +3272,9 @@ fieldset.somente-leitura {
     animation: none;
   }
 }
+.rostos-cartao {
+  position: absolute;
+  top: 1.45rem;
+  right: 4.6rem;
+  z-index: 5;
+}

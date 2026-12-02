@@ -30,6 +30,7 @@ export type EstadoSelo = 'oculto' | 'verificando' | 'ok' | 'parado'
 const MIN = 60000
 export const ONLINE_MS = 5 * MIN
 export const PARADO_MS = 20 * MIN
+export const PROVA_MS = 25 * MIN
 
 /** Outras pessoas com sinal nos últimos 5 min (uma vez por pessoa, o sinal mais novo). */
 export function online(sinais: Sinal[], euId: string, agora: number): Sinal[] {
@@ -43,13 +44,29 @@ export function online(sinais: Sinal[], euId: string, agora: number): Sinal[] {
   return [...porId.values()]
 }
 
-/** Pedido ainda sem eco há mais de 20 min = parado; algum pedido desta sessão respondido = ok; senão, verificando. */
+/** Selo da nuvem. Só vale eco que responde exatamente a um pedido desta sessão (deste computador):
+ *  pedido sem resposta há mais de 20 min = parado; resposta a um pedido feito há no máximo 25 min = ok; senão, verificando. */
 export function estadoSelo(p: { pasta: boolean; pedidos: Pedido[]; eco?: Eco; agora: number }): EstadoSelo {
   if (!p.pasta) return 'oculto'
-  const respondido = p.eco?.seq ?? -Infinity
-  if (p.pedidos.some((x) => x.seq > respondido && p.agora - Date.parse(x.enviadoEm) > PARADO_MS)) return 'parado'
-  if (p.eco && p.pedidos.some((x) => respondido >= x.seq)) return 'ok'
+  const respondido = p.eco ? p.pedidos.find((x) => x.seq === p.eco!.seq) : undefined
+  const ate = respondido?.seq ?? -Infinity
+  if (p.pedidos.some((x) => x.seq > ate && p.agora - Date.parse(x.enviadoEm) > PARADO_MS)) return 'parado'
+  if (respondido && p.agora - Date.parse(respondido.enviadoEm) <= PROVA_MS) return 'ok'
   return 'verificando'
+}
+
+/** Nome dos arquivos de sinal/pedido/eco: um por pessoa E por computador (dois PCs da mesma pessoa não se misturam). */
+export const chaveSinal = (usuarioId: string, pc: string) => `${usuarioId}-${pc}`
+
+/** Identificador deste navegador/computador, guardado no localStorage. */
+export function idDoComputador(): string {
+  const K = 'vibdocs.pc'
+  let v = localStorage.getItem(K)
+  if (!v) {
+    v = Math.random().toString(36).slice(2, 8)
+    localStorage.setItem(K, v)
+  }
+  return v
 }
 
 export function iniciais(nome: string): string {
@@ -77,8 +94,8 @@ export function textoPresenca(s: Sinal, agora: number): string {
 const PASTA = [PASTA_VIBDOCS, 'sinais']
 const nomeArq = (id: string) => `${id.replace(/[^\w-]/g, '_')}.json`
 
-export async function gravarSinal(raiz: FileSystemDirectoryHandle, s: Sinal) {
-  await gravarTexto(await subpasta(raiz, PASTA, true), nomeArq(s.id), JSON.stringify(s))
+export async function gravarSinal(raiz: FileSystemDirectoryHandle, s: Sinal, chave: string) {
+  await gravarTexto(await subpasta(raiz, PASTA, true), nomeArq(chave), JSON.stringify(s))
 }
 
 export async function gravarPedido(raiz: FileSystemDirectoryHandle, p: Pedido) {
@@ -106,9 +123,9 @@ export async function lerSinais(raiz: FileSystemDirectoryHandle): Promise<Sinal[
   return out
 }
 
-export async function lerEco(raiz: FileSystemDirectoryHandle, id: string): Promise<Eco | undefined> {
+export async function lerEco(raiz: FileSystemDirectoryHandle, chave: string): Promise<Eco | undefined> {
   try {
-    const txt = await lerTexto(await subpasta(raiz, [...PASTA, 'eco']), nomeArq(id))
+    const txt = await lerTexto(await subpasta(raiz, [...PASTA, 'eco']), nomeArq(chave))
     const e = txt ? (JSON.parse(txt) as Eco) : undefined
     return e && typeof e.seq === 'number' ? e : undefined
   } catch {
