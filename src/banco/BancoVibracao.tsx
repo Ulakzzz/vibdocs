@@ -9,7 +9,7 @@ import { gravarVinculo, gravarVinculos, lerVinculos, sugerir, vincularAutomatico
 import { avisar } from '../ui/Avisos'
 import { Carregando } from '../ui/Contador'
 import { Seletor } from '../ui/Seletor'
-import { btnFantasma, btnMini } from '../editor/campos'
+import { btnFantasma, btnMini, btnPri } from '../editor/campos'
 import { EspectroGrafico } from './Espectro'
 import { CORES, Tendencia } from './Graficos'
 import { usinasLiberadas } from '../lib/acesso'
@@ -192,7 +192,7 @@ export function BancoVibracao({
             Os bancos vêm da pasta “{PASTA_BANCOS}” (atualizada pelo Power Automate a cada 3 h, das 7h às 16h).
           </p>
         </div>
-        <label className={`${btnFantasma} cursor-pointer`} title="Abrir um .mdb que não está na pasta">
+        <label className={`${raiz ? btnFantasma : btnPri} cursor-pointer`} title="Abrir um .mdb que não está na pasta">
           Abrir arquivo .mdb
           <input
             type="file"
@@ -231,7 +231,7 @@ export function BancoVibracao({
           <span className="text-sm text-cinza">
             {raiz
               ? `Nenhum .mdb em “${PASTA_BANCOS}” neste computador. Confira se o OneDrive já sincronizou a pasta.`
-              : 'Sem a pasta do SharePoint conectada: use “Abrir arquivo .mdb”.'}
+              : 'Sem a pasta do SharePoint conectada: clique em “Abrir arquivo .mdb” e escolha o banco (baixado do SharePoint ou do Omnitrend).'}
           </span>
         ) : (
           arquivos

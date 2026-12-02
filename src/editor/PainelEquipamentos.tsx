@@ -217,7 +217,7 @@ export function PainelEquipamentos({
             ] as ['executados' | 'todos' | 'anomalias', string][]
           }
         />
-        <p className="min-w-0 flex-1 text-xs text-cinza">
+        <p className="order-last w-full text-xs text-cinza">
           {nAnalisar > 0 && (
             <span className="mr-1 inline-flex items-center gap-1 rounded-full bg-sinal px-2 py-0.5 font-semibold text-preto">
               {nAnalisar} a analisar

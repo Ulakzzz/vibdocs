@@ -291,7 +291,7 @@ export default function App() {
         }
         sujo.current = false
         setEstado('salvo')
-        setSalvoEm(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+        setSalvoEm(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
       } catch (e) {
         setEstado('erro')
         setErro(`Não foi possível salvar: ${(e as Error).message}`)
@@ -795,7 +795,7 @@ export default function App() {
         : estado === 'erro'
           ? 'Erro ao salvar'
           : salvoEm
-            ? `Salvo às ${salvoEm}${raiz ? ' no SharePoint' : ' neste navegador'}`
+            ? `Salvo às ${salvoEm}`
             : rel
               ? `Último salvamento: ${new Date(rel.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
               : ''
