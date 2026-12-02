@@ -8,7 +8,7 @@ import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
 import { ALTURA_MODELO, graficoTiposFalha, LARGURA_MODELO, svgParaPng } from '../report/graficos'
-import { linhasGut } from './gut'
+import { gutsDe, linhasDoGut, linhasGutTodas } from './gut'
 import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { ehTitulo, novoPrefixo } from './titulosModelo'
 import { calcularIndicadores } from './indicadores'
@@ -394,13 +394,18 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
       if (p && textoP(p).trim() !== nome) trocarTexto(p, nome)
     })
     // linha do GUT logo abaixo do farol (lado oposto à Nota PR)
-    const linhaGut = secaoLigada(r, 'gut') ? linhasGut(a) : undefined
-    if (linhaGut)
+    const gutsQuadro = secaoLigada(r, 'gut') && r.gutPosicao !== 'situacao' ? linhasGutTodas(a) : []
+    if (gutsQuadro.length)
       tbl.after(
-        frag(
+        ...frag(
           doc,
-          `<w:p><w:pPr><w:spacing w:before="120" w:after="0"/><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(linhaGut[0])}</w:t><w:br/><w:t xml:space="preserve">${esc(linhaGut[1])}</w:t></w:r></w:p>`,
-        )[0],
+          gutsQuadro
+            .map(
+              (l, i) =>
+                `<w:p><w:pPr><w:spacing w:before="${i ? 60 : 120}" w:after="0"/><w:jc w:val="right"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${esc(l[0])}</w:t><w:br/><w:t xml:space="preserve">${esc(l[1])}</w:t></w:r></w:p>`,
+            )
+            .join(''),
+        ),
       )
   }
 
@@ -444,7 +449,10 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
       ),
     )
   }
-  const situacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, t]) => t)
+  const gutDaParte = new Map(secaoLigada(r, 'gut') && r.gutPosicao === 'situacao' ? gutsDe(a).map((x) => [x.eixoId, linhasDoGut(x.gut)] as const) : [])
+  const situacao = a.eixos
+    .map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico, ...(gutDaParte.get(x.id) ?? []))] as [string, string])
+    .filter(([, t]) => t)
   const recomendacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, t]) => t)
   novos.push(ESPACADOR, caixaTexto('Situação:', situacao, true), ESPACADOR, caixaTexto('Recomendação:', recomendacao, recomendacao.length > 1))
   if (secaoLigada(r, 'observacoes') && a.observacoes?.trim())

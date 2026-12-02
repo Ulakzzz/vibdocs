@@ -62,17 +62,37 @@ export function calcularGut(g: Gut, criterios?: CriteriosGut): ResultadoGut {
 
 /** GUT no relatório em duas linhas: "GUT (Motivo)" e "(G:3) x (U:4) x (T:5) = 60" (produto G×U×T, sem o fator de criticidade).
  *  Espaços inseparáveis: cada linha nunca quebra no meio (nem na prévia nem no Word). */
-export function linhasGut(a: Anomalia): [string, string] | undefined {
-  const g = a.gut
+export function linhasDoGut(g?: Gut): [string, string] | undefined {
   if (!g?.modo?.trim()) return undefined
   const nb = (s: string) => s.replace(/ /g, ' ')
   return [nb(`GUT (${g.modo.trim()})`), nb(`(G:${g.g}) x (U:${g.u}) x (T:${g.t}) = ${g.g * g.u * g.t}`)]
 }
 
+/** GUTs da anomalia, um por falha (parte). Rascunho antigo, com um GUT só na anomalia: ele fica com a primeira parte. */
+export function gutsDe(a: Anomalia): { eixoId: string; nome: string; gut: Gut }[] {
+  const porEixo = a.eixos.filter((x) => x.gut?.modo).map((x) => ({ eixoId: x.id, nome: x.nome, gut: x.gut! }))
+  if (porEixo.length || !a.gut?.modo) return porEixo
+  return [{ eixoId: a.eixos[0]?.id ?? '', nome: a.eixos[0]?.nome ?? '', gut: a.gut }]
+}
+
+/** O maior GUT da anomalia: define a condição, o prazo do laudo e os lembretes. */
+export function gutPrincipal(a: Anomalia, criterios?: CriteriosGut): Gut | undefined {
+  let melhor: { g: Gut; v: number } | undefined
+  for (const { gut } of gutsDe(a)) {
+    const v = calcularGut(gut, criterios).valor
+    if (!melhor || v > melhor.v) melhor = { g: gut, v }
+  }
+  return melhor?.g
+}
+
+/** Linhas de todos os GUTs da anomalia, na ordem das partes: [["GUT (Modo)", "(G:..) x .. = .."], ...] */
+export const linhasGutTodas = (a: Anomalia) => gutsDe(a).flatMap(({ gut }) => (linhasDoGut(gut) ? [linhasDoGut(gut)!] : []))
+
 /** Conclusão desejada (prazo do laudo): data da coleta + prazo da faixa do GUT. */
 export function conclusaoDesejada(r: Relatorio, a: Anomalia, criterios?: CriteriosGut): Date | undefined {
-  if (!a.gut?.modo) return undefined
-  const res = calcularGut(a.gut, criterios)
+  const g = gutPrincipal(a, criterios)
+  if (!g) return undefined
+  const res = calcularGut(g, criterios)
   if (!res.prazoDias) return undefined
   return new Date(dataIdentificacao(r, a).getTime() + res.prazoDias * 86400000)
 }
@@ -100,8 +120,9 @@ export function lembretes(r: Relatorio, a: Anomalia, condicao: string, criterios
   const out: { tipo: 'enviar' | 'reanalisar'; quando: Date; texto: string }[] = []
   // alarme: prazo máximo de 24 h desde a coleta em que foi identificado (regra do contrato)
   if (condicao === '4') out.push({ tipo: 'enviar', quando: somar(PRAZO_ALARME_DIAS), texto: 'Alarme: enviar o relatório em até 24 h da coleta' })
-  if (a.gut?.modo) {
-    const res = calcularGut(a.gut, criterios)
+  const g = gutPrincipal(a, criterios)
+  if (g) {
+    const res = calcularGut(g, criterios)
     if (res.prazoDias) out.push({ tipo: 'reanalisar', quando: somar(res.prazoDias), texto: `Nova análise / vencimento do laudo (GUT ${res.valor.toLocaleString('pt-BR')}, ${res.prazoDias} dias)` })
   }
   return out

@@ -3,7 +3,7 @@
 import { lerConfig } from './config'
 import { textoPorId } from './textos'
 import { itemCadastro } from './cadastro'
-import { conclusaoDesejada } from './gut'
+import { conclusaoDesejada, gutPrincipal } from './gut'
 import type { CriteriosGut } from './gutCriterios'
 import { siglaArea, type LinhaControle } from './controle'
 import { mesCurto, mesesDoQuadro, reincidenteDesde, type Execucao, type Historico } from './historico'
@@ -45,6 +45,8 @@ export interface Eixo {
   recomendacaoPadrao: string
   situacaoTecnico: string // texto livre do técnico
   recomendacaoTecnico: string
+  /** Priorização GUT desta falha (uma por falha; o maior GUT define a condição) */
+  gut?: import('./gut').Gut
 }
 
 export type Slot = 'tendencia' | 'espectro' | 'foto'
@@ -158,6 +160,8 @@ export interface Relatorio {
   foraDaAnalise?: string[]
   /** Seções "Resumo" e "Definição da atividade" (textos padrão em Cadastros, ajustáveis por relatório) */
   incluirResumo?: boolean
+  /** Onde os GUTs saem: abaixo do quadro de alarme (padrão) ou abaixo de cada modo de falha, na situação observada */
+  gutPosicao?: 'quadro' | 'situacao'
   /** Partes do relatório ligadas/desligadas (ver secoes.ts); ausente = padrão */
   secoes?: Partial<Record<import('./secoes').IdSecao, boolean>>
   resumo?: string
@@ -425,7 +429,7 @@ export function tiposDeFalha(r: Relatorio): { nome: string; n: number }[] {
     if (!['2', '3', '4'].includes(e.condicao)) continue
     const a = r.anomalias[e.local]
     const falha = a?.eixos.find((x) => x.falha)?.falha
-    const nome = a?.gut?.modo || (falha && textoPorId(falha)?.nome) || 'Não informado'
+    const nome = (a && gutPrincipal(a)?.modo) || (falha && textoPorId(falha)?.nome) || 'Não informado'
     conta.set(nome, (conta.get(nome) ?? 0) + 1)
   }
   return [...conta.entries()].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n)

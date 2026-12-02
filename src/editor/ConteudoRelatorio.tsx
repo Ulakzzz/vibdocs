@@ -27,6 +27,20 @@ export function ConteudoRelatorio({ r, atualizar }: { r: Relatorio; atualizar: A
           </fieldset>
         ))}
       </div>
+      <fieldset className="mt-4" disabled={!secaoLigada(r, 'gut')}>
+        <legend className="mb-1 text-xs font-semibold tracking-wide uppercase">Onde o GUT aparece</legend>
+        {(
+          [
+            ['quadro', 'Abaixo do quadro de alarme (um GUT por linha)'],
+            ['situacao', 'Abaixo de cada modo de falha, na situação observada'],
+          ] as const
+        ).map(([v, nome]) => (
+          <label key={v} className="flex items-center gap-2 py-0.5 text-sm">
+            <input type="radio" name="gut-posicao" checked={(r.gutPosicao ?? 'quadro') === v} onChange={() => atualizar((x) => ({ ...x, gutPosicao: v }))} />
+            {nome}
+          </label>
+        ))}
+      </fieldset>
     </section>
   )
 }

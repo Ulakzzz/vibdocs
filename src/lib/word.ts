@@ -26,7 +26,7 @@ import {
 import { CONDICOES, severidade } from './condicao'
 import { blobImagem, imagemNaCaixa } from './imagens'
 import { mesCurto } from './historico'
-import { linhasGut } from './gut'
+import { gutsDe, linhasDoGut, linhasGutTodas } from './gut'
 import { imagensVisiveis, numeracao, secaoLigada, type IdSecao } from './secoes'
 import { calcularIndicadores } from './indicadores'
 import { ALTURA_MODELO, graficoTiposFalha, graficosDoMes, LARGURA_MODELO, svgParaPng } from '../report/graficos'
@@ -301,7 +301,9 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
   const sev = severidade(e.condicao)
   const rot = rotulosUsina(r.usina)
   const lSev = 2090
-  const linhaGut = secaoLigada(r, 'gut') ? linhasGut(a) : undefined
+  const comGut = secaoLigada(r, 'gut')
+  const gutsQuadro = comGut && r.gutPosicao !== 'situacao' ? linhasGutTodas(a) : []
+  const gutDaParte = new Map(comGut && r.gutPosicao === 'situacao' ? gutsDe(a).map((x) => [x.eixoId, linhasDoGut(x.gut)] as const) : [])
   const campo = (k: string, v: string) => p([t(`${k}:`, { b: true }), t(` ${v}`)], { depois: 150, linha: 230 })
   const topo = new Table({
     width: { size: UTIL, type: WidthType.DXA },
@@ -351,7 +353,9 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
       }),
     ],
   })
-  const situacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico)] as [string, string]).filter(([, s]) => s)
+  const situacao = a.eixos
+    .map((x) => [x.nome, juntarParagrafo(x.situacaoPadrao, x.situacaoTecnico, ...(gutDaParte.get(x.id) ?? []))] as [string, string])
+    .filter(([, s]) => s)
   const recomendacao = a.eixos.map((x) => [x.nome, juntarParagrafo(x.recomendacaoPadrao, x.recomendacaoTecnico)] as [string, string]).filter(([, s]) => s)
   const linhaGrossa = { bottom: { style: BorderStyle.SINGLE, size: 18, color: '000000', space: 2 } }
   return [
@@ -368,7 +372,7 @@ async function paginaAnomalia(r: Relatorio, local: string): Promise<(Paragraph |
       spacing: { before: 0, after: 160 },
     }),
     topo,
-    ...(linhaGut ? [p([t(linhaGut[0], { b: true, pt: 9 }), new TextRun({ text: linhaGut[1], font: ARIAL, bold: true, size: 18, break: 1 })], { align: AlignmentType.RIGHT, antes: 80 })] : []),
+    ...gutsQuadro.map((l, i) => p([t(l[0], { b: true, pt: 9 }), new TextRun({ text: l[1], font: ARIAL, bold: true, size: 18, break: 1 })], { align: AlignmentType.RIGHT, antes: i ? 60 : 80 })),
     p([], { depois: 60 }),
     caixa('Situação:', situacao, true),
     p([], { depois: 60 }),

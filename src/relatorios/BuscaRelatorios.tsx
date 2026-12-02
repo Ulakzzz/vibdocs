@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { CONDICOES } from '../lib/condicao'
-import { calcularGut } from '../lib/gut'
+import { calcularGut, gutPrincipal } from '../lib/gut'
 import { useConfig } from '../lib/config'
 import type { CriteriosGut } from '../lib/gutCriterios'
 import { mesCurto } from '../lib/historico'
@@ -51,7 +51,7 @@ function analisesDe(r: Relatorio, criterios?: CriteriosGut): Analise[] {
       situacao: (a?.eixos ?? []).map((x) => juntar(x.situacaoPadrao, x.situacaoTecnico) && nomeParte(x.nome) + juntar(x.situacaoPadrao, x.situacaoTecnico)).filter(Boolean).join(' | '),
       recomendacao: (a?.eixos ?? []).map((x) => juntar(x.recomendacaoPadrao, x.recomendacaoTecnico) && nomeParte(x.nome) + juntar(x.recomendacaoPadrao, x.recomendacaoTecnico)).filter(Boolean).join(' | '),
       autor: r.equipe.analise || r.atualizadoPor || '',
-      gut: a?.gut?.modo ? calcularGut(a.gut, criterios).valor : undefined,
+      gut: a && gutPrincipal(a, criterios) ? calcularGut(gutPrincipal(a, criterios)!, criterios).valor : undefined,
     }
   })
 }

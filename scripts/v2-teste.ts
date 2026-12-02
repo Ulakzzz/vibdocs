@@ -30,12 +30,13 @@ caso('juntarParagrafo: padrão e técnico em linhas separadas', () => {
 caso('linhasGut: GUT em duas linhas (título e conta), sem quebra dentro de cada uma', () => {
   const base = { equipamento: '', dataMedicao: '', reincidenteDesde: '', notasPR: '', eixos: [], imagens: [] }
   const nb = (s: string) => s.replace(/ /g, ' ')
-  assert.deepEqual(gut.linhasGut({ ...base, gut: { modo: 'Rigidez estrutural', g: 3, u: 4, t: 5, criticidade: 'P' } }), [
+  assert.deepEqual(gut.linhasDoGut({ modo: 'Rigidez estrutural', g: 3, u: 4, t: 5, criticidade: 'P' }), [
     nb('GUT (Rigidez estrutural)'),
     nb('(G:3) x (U:4) x (T:5) = 60'),
   ])
-  assert.equal(gut.linhasGut({ ...base, gut: { modo: '', g: 3, u: 4, t: 5, criticidade: 'A' } }), undefined)
-  assert.equal(gut.linhasGut(base), undefined)
+  assert.equal(gut.linhasDoGut({ modo: '', g: 3, u: 4, t: 5, criticidade: 'A' }), undefined)
+  assert.equal(gut.linhasDoGut(undefined), undefined)
+  void base
 })
 
 caso('mesAnterior', () => {
@@ -234,6 +235,19 @@ await casoAsync('apagar conta: não apaga a própria nem o último admin', async
   await usuarios.apagarConta(repo, tec.id, adm.id)
   assert.equal(dados.length, 1)
   assert.equal(dados[0].nome, 'Raul')
+})
+
+caso('GUT por falha: um por parte, o antigo vai para a primeira, o maior manda', () => {
+  const ex = (id: string, nome: string, gut?: object) => ({ id, nome, falha: '', situacaoPadrao: '', recomendacaoPadrao: '', situacaoTecnico: '', recomendacaoTecnico: '', ...(gut ? { gut } : {}) })
+  const base = { equipamento: '', dataMedicao: '', reincidenteDesde: '', notasPR: '', imagens: [] }
+  const g = (modo: string, n: number) => ({ modo, g: n, u: n, t: n, criticidade: 'A' as const })
+  const antigo = { ...base, eixos: [ex('e1', 'Motor'), ex('e2', 'Bomba')], gut: g('Rolamento', 2) } as unknown as rel.Anomalia
+  assert.deepEqual(gut.gutsDe(antigo).map((x) => [x.eixoId, x.gut.modo]), [['e1', 'Rolamento']])
+  const novo = { ...base, eixos: [ex('e1', 'Motor', g('Desbalanceamento', 2)), ex('e2', 'Bomba', g('Cavitação', 4)), ex('e3', 'Base')] } as unknown as rel.Anomalia
+  assert.deepEqual(gut.gutsDe(novo).map((x) => x.gut.modo), ['Desbalanceamento', 'Cavitação'])
+  assert.equal(gut.gutPrincipal(novo)?.modo, 'Cavitação')
+  assert.deepEqual(gut.linhasGutTodas(novo).map((l) => l[0].replace(/ /g, ' ')), ['GUT (Desbalanceamento)', 'GUT (Cavitação)'])
+  assert.equal(gut.gutPrincipal({ ...base, eixos: [ex('e1', 'Motor')] } as unknown as rel.Anomalia), undefined)
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

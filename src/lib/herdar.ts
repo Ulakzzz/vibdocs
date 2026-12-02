@@ -13,6 +13,7 @@ export const temConteudo = (a?: Anomalia) =>
   !!a &&
   (a.eixos.some((x) => x.falha || x.situacaoTecnico.trim() || x.recomendacaoTecnico.trim()) ||
     !!a.observacoes?.trim() ||
+    a.eixos.some((x) => !!x.gut?.modo) ||
     !!a.gut?.modo ||
     !!a.notasPR.trim() ||
     a.imagens.length > 0)

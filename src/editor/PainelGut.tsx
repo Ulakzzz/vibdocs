@@ -1,6 +1,7 @@
 // Cálculo GUT da anomalia (uso interno) e os lembretes que ele gera.
 import { CONDICOES, severidade } from '../lib/condicao'
-import { calcularGut, CRITICIDADE, DICA_NOTA, gutPadrao, lembretes, MODOS_FALHA, type Criticidade, type Gut } from '../lib/gut'
+import { calcularGut, CRITICIDADE, DICA_NOTA, gutPadrao, gutPrincipal, lembretes, MODOS_FALHA, type Criticidade, type Gut } from '../lib/gut'
+import { textoPorId } from '../lib/textos'
 import type { Anomalia, EquipRel, Relatorio } from '../lib/relatorio'
 import { Contador } from '../ui/Contador'
 import { Seletor } from '../ui/Seletor'
@@ -50,6 +51,22 @@ function Notas({
 
 const CONDICAO_DA_SITUACAO = { Alarme: '4', Alerta: '3', 'Pré-alerta': '2' } as const
 
+/** GUT de cada parte; o antigo (na anomalia) passa para a 1ª parte ao mexer. */
+function gutDoEixo(a: Anomalia, eixoId: string): Gut | undefined {
+  const x = a.eixos.find((y) => y.id === eixoId)
+  if (x?.gut) return x.gut
+  return a.eixos[0]?.id === eixoId && !a.eixos.some((y) => y.gut) ? a.gut : undefined
+}
+function comGutDoEixo(a: Anomalia, eixoId: string, g: Gut | undefined): Anomalia {
+  const legado = !a.eixos.some((y) => y.gut) ? a.gut : undefined
+  const eixos = a.eixos.map((y, i) => {
+    if (y.id === eixoId) return { ...y, gut: g }
+    return i === 0 && legado ? { ...y, gut: legado } : y
+  })
+  return { ...a, eixos, gut: undefined }
+}
+
+/** Um GUT por falha (parte do equipamento). O maior define a condição, o prazo do laudo e os lembretes. */
 export function PainelGut({
   r,
   e,
@@ -65,46 +82,92 @@ export function PainelGut({
   mudarCondicao?: (c: string) => void
 }) {
   const criterios = useConfig<CriteriosGut>('gut-criterios')
-  const g = a.gut ?? gutPadrao()
-  const criterio = criterioDoModo(g.modo, criterios)
-  const fatores = criterios?.fatores ?? CRITICIDADE
-  const set = (p: Partial<Gut>) => {
-    const novo = { ...g, ...p }
-    mudar((an) => ({ ...an, gut: { ...(an.gut ?? gutPadrao()), ...p } }))
-    if (novo.modo) {
-      const c = CONDICAO_DA_SITUACAO[calcularGut(novo, criterios).situacao]
+  const principal = gutPrincipal(a, criterios)
+  const avisos = lembretes(r, a, e.condicao, criterios)
+  const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const res = principal && calcularGut(principal, criterios)
+  const atual = severidade(e.condicao)
+  const diverge = !!res && atual && atual !== res.situacao
+  const alterar = (eixoId: string, g: Gut | undefined) => {
+    const nova = comGutDoEixo(a, eixoId, g)
+    mudar((an) => comGutDoEixo(an, eixoId, g))
+    const p = gutPrincipal(nova, criterios)
+    if (p) {
+      const c = CONDICAO_DA_SITUACAO[calcularGut(p, criterios).situacao]
       if (c !== e.condicao) mudarCondicao?.(c)
     }
   }
-  const res = calcularGut(g, criterios)
-  const atual = severidade(e.condicao)
-  const diverge = !!g.modo && atual && atual !== res.situacao
+  return (
+    <section className="gut-lista space-y-3" aria-label="Priorização GUT">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="titulo text-base">Priorização GUT</h3>
+        <span className="text-xs text-cinza">um GUT por falha · o maior define a condição e a conclusão desejada</span>
+      </div>
+      {a.eixos.map((x, i) => (
+        <GutDaFalha
+          key={x.id}
+          titulo={`${x.nome.trim() || `Parte ${i + 1}`}${x.falha ? ` · ${textoPorId(x.falha)?.nome ?? ''}` : ''}`}
+          g={gutDoEixo(a, x.id)}
+          criterios={criterios}
+          mudar={(g) => alterar(x.id, g)}
+        />
+      ))}
+      {diverge && res && (
+        <p className="rounded-[10px] border border-dashed border-sinal px-3 py-2 text-xs">
+          O maior GUT indica <b>{res.situacao}</b>, mas a condição marcada é <b>{CONDICOES[e.condicao]?.nome ?? 'a analisar'}</b>. Mude qualquer
+          nota para aplicar o GUT, ou mantenha a condição escolhida.
+        </p>
+      )}
+      <div>
+        <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold">
+          Lembretes
+          <span className="rounded-full bg-sinal px-2 py-0.5 text-[10px] text-preto">aviso no celular em breve</span>
+        </div>
+        {avisos.length ? (
+          <ul className="space-y-1.5 text-sm">
+            {avisos.map((l) => (
+              <li key={l.tipo} className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${l.tipo === 'enviar' ? 'bg-red-500' : 'bg-sinal'}`} />
+                <b>{fmt(l.quando)}</b>
+                <span className="text-cinza">{l.texto}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-cinza">Escolha o modo de falha para gerar a data de nova análise.</p>
+        )}
+      </div>
+    </section>
+  )
+}
 
-  if (!a.gut)
+function GutDaFalha({ titulo, g: atual, criterios, mudar }: { titulo: string; g?: Gut; criterios?: CriteriosGut; mudar: (g: Gut | undefined) => void }) {
+  const g = atual ?? gutPadrao()
+  const criterio = criterioDoModo(g.modo, criterios)
+  const fatores = criterios?.fatores ?? CRITICIDADE
+  const set = (p: Partial<Gut>) => mudar({ ...g, ...p })
+  const res = calcularGut(g, criterios)
+
+  if (!atual)
     return (
       <section className="gut gut-vazio">
         <div>
-          <h3 className="titulo text-base">Priorização GUT</h3>
-          <p className="text-xs text-cinza">Sem GUT nesta anomalia. Ao calcular, o resultado define a condição (pré-alerta, alerta ou alarme).</p>
+          <h4 className="font-semibold">{titulo}</h4>
+          <p className="text-xs text-cinza">Sem GUT nesta falha.</p>
         </div>
-        <button type="button" className="bt bt-sec" onClick={() => mudar((an) => ({ ...an, gut: gutPadrao() }))}>
+        <button type="button" className="bt bt-sec" onClick={() => mudar(gutPadrao())}>
           Calcular GUT
         </button>
       </section>
     )
-  const avisos = lembretes(r, a, e.condicao, criterios)
-  const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
   return (
-    <section className="gut">
+    <section className="gut" aria-label={`GUT de ${titulo}`}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="titulo text-base">Priorização GUT</h3>
-        <span className="flex items-center gap-3 text-xs text-cinza">
-          define a condição e a conclusão desejada
-          <button type="button" className="bt bt-fantasma bt-mini" onClick={() => mudar((an) => ({ ...an, gut: undefined }))}>
-            Remover GUT
-          </button>
-        </span>
+        <h4 className="font-semibold">{titulo}</h4>
+        <button type="button" className="bt bt-fantasma bt-mini" onClick={() => mudar(undefined)}>
+          Remover GUT
+        </button>
       </div>
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-[17rem] flex-1 space-y-2.5">
@@ -184,31 +247,6 @@ export function PainelGut({
           </p>
         )
       )}
-      {diverge && (
-        <p className="mt-3 rounded-[10px] border border-dashed border-sinal px-3 py-2 text-xs">
-          O GUT indica <b>{res.situacao}</b>, mas a condição marcada é <b>{CONDICOES[e.condicao]?.nome ?? 'a analisar'}</b>. Mude qualquer
-          nota para aplicar o GUT, ou mantenha a condição escolhida.
-        </p>
-      )}
-      <div className="mt-4">
-        <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold">
-          Lembretes
-          <span className="rounded-full bg-sinal px-2 py-0.5 text-[10px] text-preto">aviso no celular em breve</span>
-        </div>
-        {avisos.length ? (
-          <ul className="space-y-1.5 text-sm">
-            {avisos.map((l) => (
-              <li key={l.tipo} className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${l.tipo === 'enviar' ? 'bg-red-500' : 'bg-sinal'}`} />
-                <b>{fmt(l.quando)}</b>
-                <span className="text-cinza">{l.texto}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-cinza">Escolha o modo de falha para gerar a data de nova análise.</p>
-        )}
-      </div>
     </section>
   )
 }
