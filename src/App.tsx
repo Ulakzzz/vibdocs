@@ -324,7 +324,12 @@ export default function App() {
       const anos = Object.keys(m).sort()
       const [pa, pm] = pendente.current?.mesRef.split('-') ?? []
       const pedido = pa && m[pa]?.find((x) => x.startsWith(pm))
-      setMes(pedido ? `${pa}/${pedido}` : anos.length ? `${anos.at(-1)}/${m[anos.at(-1)!].at(-1)}` : '')
+      const novo = pedido ? `${pa}/${pedido}` : anos.length ? `${anos.at(-1)}/${m[anos.at(-1)!].at(-1)}` : ''
+      // mesmo mês: a planilha não é lida de novo, então o pedido já está atendido (não fica pendurado)
+      setMes((atual) => {
+        if (atual === novo) pendente.current = undefined
+        return novo
+      })
     })
   }, [raiz, usina, executar, tela])
 
@@ -343,7 +348,7 @@ export default function App() {
       const s = [...new Set(l.map((x) => siglaArea(x.local)))].sort()
       const pedida = pendente.current?.sigla
       pendente.current = undefined
-      setSigla((atual) => (pedida && s.includes(pedida) ? pedida : s.includes(atual) ? atual : (s[0] ?? '')))
+      setSigla((atual) => (pedida ? pedida : s.includes(atual) ? atual : (s[0] ?? ''))) // pedida: o rascunho existe, abre mesmo fora da planilha
     })
   }, [raiz, usina, mes, executar])
 
@@ -590,20 +595,24 @@ export default function App() {
   const continuar = (r: Relatorio) =>
     executar(async () => {
       if (!usinaLiberada(r.usina)) return avisar(`Seu acesso não inclui ${r.usina}.`, 'info')
-      // Mesma usina com o relatório na tela: os efeitos de mês/planilha não rodam de novo sozinhos (só mudam com a usina),
-      // então escolhe aqui a pasta do mês pedido, ou só a área quando é o mesmo mês.
-      const mesmaUsina = !r.avulso && tela === 'relatorio' && r.usina === usina && !verPainel
+      // Mesma usina: os efeitos de mês/planilha só rodam de novo quando muda a usina (ou a tela), então
+      // aqui se escolhe a pasta do mês pedido, ou só a área quando é o mesmo mês. De qualquer tela.
+      const mesmaUsina = !r.avulso && r.usina === usina
+      if (mesmaUsina && rel && !rel.avulso && !verPainel && rel.mesReferencia === r.mesReferencia && rel.sigla === r.sigla) {
+        pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla } // ao voltar para a tela, o efeito dos meses mantém este mês
+        setTela('relatorio') // já é o relatório aberto
+        return
+      }
       let mesPasta: string | undefined
       if (mesmaUsina) {
         const [a, m] = r.mesReferencia.split('-')
         if (!raiz) {
           if (r.mesReferencia !== mesRef) return avisar('Sem a pasta conectada, só o mês importado pode ser aberto.', 'info')
-        } else {
+        } else if (Object.keys(meses).length || tela === 'relatorio') {
           const pasta = meses[a]?.find((x) => x.startsWith(m))
           if (!pasta) return avisar(`Não há planilha de controle de ${mesCurto(r.mesReferencia)} em ${r.usina} para abrir esse relatório.`, 'info')
           mesPasta = `${a}/${pasta}`
-        }
-        if (r.mesReferencia === mesRef && r.sigla === sigla) return // já é o relatório aberto
+        } // meses ainda não lidos: o efeito dos meses roda ao abrir a tela do relatório e usa o pendente
       }
       setVerPainel(false)
       if (rel && sujo.current) await salvar(rel)
@@ -613,13 +622,10 @@ export default function App() {
         setAba('relatorio')
       } else if (mesmaUsina) {
         setRel(undefined)
-        if (!mesPasta || mesPasta === mes) {
-          pendente.current = undefined
-          setSigla(r.sigla)
-        } else {
-          pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla }
-          setMes(mesPasta) // a planilha desse mês é lida e a área pedida é aplicada (pendente)
-        }
+        // pendente também quando a tela muda: o efeito dos meses roda de novo e escolheria o mês mais recente
+        pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla }
+        if (!raiz || mesPasta === mes) setSigla(r.sigla)
+        else if (mesPasta) setMes(mesPasta) // a planilha desse mês é lida e a área pedida é aplicada (pendente)
       } else {
         setRel(undefined)
         pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla }

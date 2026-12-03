@@ -25,7 +25,7 @@ export function pontosDoEquipamento(rels: Relatorio[], tag: string, criterios?: 
   return [...porMes.values()]
     .sort((a, b) => a.mesReferencia.localeCompare(b.mesReferencia))
     .map((r) => {
-      const e = r.equipamentos.find((x) => x.local === tag)!
+      const e = r.equipamentos.find((x) => x?.local === tag)!
       const a = r.anomalias?.[tag]
       const g = a && Array.isArray(a.eixos) ? gutPrincipal(a, criterios) : undefined
       return {

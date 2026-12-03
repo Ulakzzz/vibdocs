@@ -368,6 +368,8 @@ caso('linha do tempo: GUT principal e modo de falha', () => {
 caso('linha do tempo: relatório sem forma é ignorado', () => {
   const p = linha.pontosDoEquipamento([{} as rel.Relatorio, null as never, relMes('2026-09', '2')], 'T-1')
   assert.deepEqual(p.map((x) => x.mesRef), ['2026-09'])
+  const comNulo = relMes('2026-10', '3', { equipamentos: [null, { local: 'T-1', descricao: '', condicao: '3' }] as never, anomalias: { 'T-1': { eixos: 'x' } } as never })
+  assert.deepEqual(linha.pontosDoEquipamento([comNulo], 'T-1').map((x) => x.condicao), ['3'])
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
