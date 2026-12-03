@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx'
 import { clear } from 'idb-keyval'
 import { CLIENTES_PADRAO, type CadastroClientes } from './clientes'
 import { gerarBancoDemo } from './omnitrend/bancoDemo'
+import { comentar, resolver, responder } from './comentarios'
 import { PASTA_BANCOS } from './omnitrend/cliente'
 import type { Vinculos } from './omnitrend/vinculos'
 import { definirConfigMemoria } from './config'
@@ -21,7 +22,7 @@ import { CRITERIOS_PADRAO, tipoPorNome, type CriteriosSaude, type RegistroSaude,
 import { TEXTOS_PADRAO } from './textos'
 import { criarConta, repoPasta, type Papel, type Usuario } from './usuarios'
 
-const VERSAO = 7
+const VERSAO = 8
 const NOME_DIR = 'vibdocs-demo'
 export const SENHA_DEMO = 'demo1234'
 const MESES_PASTA = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -477,6 +478,7 @@ async function montar(raiz: FileSystemDirectoryHandle, mesAtualRef: string, prog
           if (c === '2' || c === '3' || c === '4') r.anomalias[tagDe(area.sigla, i)] = anomaliaDemo(r, ai, i, nome, c, mi, comImagens ? img : undefined)
         })
         await salvarNaPasta(raiz, r)
+        if (status === 'revisao' && usina === 'Barreiro') await comentariosDemo(raiz, r)
       }
       const reg = registroDoMes(usina, mi, mesRef)
       await gravarTexto(await subpasta(raiz, [PASTA_VIBDOCS, 'saude', usina], true), `${mesRef}.json`, JSON.stringify(reg, null, 1))
@@ -526,6 +528,18 @@ async function montar(raiz: FileSystemDirectoryHandle, mesAtualRef: string, prog
   await gravarTexto(cfg, 'saude-criterios.json', JSON.stringify(criterios, null, 1))
   await gravarTexto(cfg, 'cadastro-equipamentos.json', JSON.stringify(cadastro, null, 1))
   progresso('pronto')
+}
+
+/** Relatório em revisão com conversa do revisor: um comentário aberto na anomalia (com resposta) e um resolvido. */
+async function comentariosDemo(raiz: FileSystemDirectoryHandle, r: Relatorio) {
+  const tag = Object.keys(r.anomalias)[0]
+  if (tag) {
+    const c = await comentar(raiz, r, tag, 'A tendência subiu bastante desde o mês passado. Vale incluir o espectro de envelope para confirmar o rolamento antes de recomendar a troca.', 'Carla Mendes (fictício)')
+    await responder(raiz, r, c.id, 'Combinado, coleto o envelope amanhã e atualizo a anomalia.', 'Bruno Lima (fictício)')
+  }
+  const c2 = await comentar(raiz, r, 'relatorio', 'Conferir a data de expedição: está antes da última coleta.', 'Carla Mendes (fictício)')
+  await responder(raiz, r, c2.id, 'Corrigido.', 'Bruno Lima (fictício)')
+  await resolver(raiz, r, c2.id, 'Carla Mendes (fictício)')
 }
 
 // ---------- colegas online e eco da nuvem simulados ----------

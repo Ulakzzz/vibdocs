@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { abertos, lerComentarios, type Fio } from './lib/comentarios'
+import { Comentarios } from './editor/Comentarios'
 import { clienteDe, unidadesComRotas, useClientes } from './lib/clientes'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { GerenciarUsuarios, MeuPerfil } from './auth/Contas'
@@ -852,12 +854,40 @@ export default function App() {
       vivo = false
     }
   }, [raiz, usinaRel, versaoModelo])
+  // ---------- comentários do revisor (um arquivo por mensagem na pasta do relatório) ----------
+  const [fios, setFios] = useState<Fio[]>([])
+  const [gaveta, setGaveta] = useState<string>() // aberta: alvo inicial ('relatorio' ou TAG)
+  const chaveRel = rel && usuario?.papel !== 'cliente' ? `${rel.usina}|${rel.mesReferencia}|${rel.sigla}` : '' // cliente não vê a conversa interna
+  const [versaoFios, setVersaoFios] = useState(0)
+  useEffect(() => {
+    if (!raiz || !chaveRel) return setFios([])
+    const [u, m, sg] = chaveRel.split('|')
+    let vivo = true
+    const ler = () => lerComentarios(raiz, { usina: u, mesReferencia: m, sigla: sg }).then((f) => vivo && setFios(f)).catch(() => {})
+    void ler()
+    const t = setInterval(ler, 20000) // colegas comentando: chega pelo OneDrive
+    return () => {
+      vivo = false
+      clearInterval(t)
+    }
+  }, [raiz, chaveRel, versaoFios])
+  // trocou de conta: a gaveta fecha (quem entrou pode não poder comentar)
+  const [gavetaDe, setGavetaDe] = useState(usuario?.id)
+  if (gavetaDe !== usuario?.id) {
+    setGavetaDe(usuario?.id)
+    setGaveta(undefined)
+  }
+  const nAbertos = abertos(fios).length
+  /** antes de emitir: avisa se ainda há comentários do revisor sem resolver */
+  const podeEmitir = () => !nAbertos || confirm(`Há ${nAbertos} comentário${nAbertos === 1 ? '' : 's'} aberto${nAbertos === 1 ? '' : 's'} do revisor. Emitir assim mesmo?`)
+
   // Exportar PDF com o botão de progresso: a borda se completa, abre a impressão e mostra "pronto"
   const [pdf, setPdf] = useState<'' | 'preparando' | 'pronto'>('')
   // exportar marca o relatório como emitido (o técnico pode voltar o andamento no seletor)
   const marcarEmitido = () =>
     relAtual.current?.status !== 'emitido' && podeEditar(papelRef.current as Usuario['papel']) && atualizar((x) => ({ ...x, status: 'emitido', emitidoEm: new Date().toISOString() }))
   const exportarPdf = () => {
+    if (relAtual.current?.status !== 'emitido' && !podeEmitir()) return
     marcarEmitido()
     setPdf('preparando')
     setTimeout(() => {
@@ -872,6 +902,7 @@ export default function App() {
   const exportarWord = (semModelo = false) =>
     executar(async () => {
       if (!rel) return
+      if (rel.status !== 'emitido' && podeEditar(usuario?.papel) && !podeEmitir()) return
       if (!semModelo && !(await obterModelo(raiz, rel.usina, rel.contrato || clienteDe(rel.usina)))) {
         setPedirModelo(true)
         return
@@ -1463,9 +1494,19 @@ export default function App() {
                         itens={[
                           ['relatorio', 'Relatório'],
                           ['equipamentos', `Equipamentos ${rel.equipamentos.length}`],
-                          ['anomalias', `Anomalias ${nAnom}`],
+                          ['anomalias', <>Anomalias {nAnom}{abertos(fios).some((f) => f.c.alvo !== 'relatorio') && <span className="balao-aba" title="comentários abertos nas anomalias">{abertos(fios).filter((f) => f.c.alvo !== 'relatorio').length}</span>}</>],
                         ]}
                       />
+                      {raiz && usuario?.papel !== 'cliente' && (
+                        <button
+                          className={`balao-comentarios ${nAbertos ? 'com' : ''}`}
+                          title="Comentários do revisor"
+                          aria-label={`Comentários do revisor (${nAbertos} abertos)`}
+                          onClick={() => setGaveta(gaveta ? undefined : aba === 'anomalias' && anomaliaSel ? anomaliaSel : 'relatorio')}
+                        >
+                          💬{nAbertos > 0 && <span>{nAbertos}</span>}
+                        </button>
+                      )}
                       <span className="tag ml-auto truncate text-sm text-cinza" title="Código do relatório">
                         {rel.codigo}
                       </span>
@@ -1475,10 +1516,24 @@ export default function App() {
                         rotulo="Andamento do relatório"
                         valor={rel.status ?? 'rascunho'}
                         estiloBotao={{ ['--c' as string]: STATUS_RELATORIO[rel.status ?? 'rascunho'].cor }}
-                        mudar={(v) => atualizar((x) => ({ ...x, status: v as StatusRelatorio, emitidoEm: v === 'emitido' ? (x.emitidoEm ?? new Date().toISOString()) : x.emitidoEm }))}
+                        mudar={(v) => (v !== 'emitido' || rel.status === 'emitido' || podeEmitir()) && atualizar((x) => ({ ...x, status: v as StatusRelatorio, emitidoEm: v === 'emitido' ? (x.emitidoEm ?? new Date().toISOString()) : x.emitidoEm }))}
                         opcoes={(Object.keys(STATUS_RELATORIO) as StatusRelatorio[]).map((k) => ({ valor: k, rotulo: STATUS_RELATORIO[k].nome, cor: STATUS_RELATORIO[k].cor }))}
                       />
                     </div>
+                    {gaveta && chaveRel && (
+                      <Comentarios
+                        key={`${chaveRel}|${gaveta}`}
+                        r={rel}
+                        raiz={raiz}
+                        fios={fios}
+                        podeComentar={rel.status === 'revisao' && (usuario?.papel === 'revisor' || usuario?.papel === 'admin')}
+                        podeResponder={podeEditar(usuario?.papel)}
+                        autor={analista}
+                        alvoInicial={gaveta}
+                        recarregar={() => setVersaoFios((v) => v + 1)}
+                        fechar={() => setGaveta(undefined)}
+                      />
+                    )}
                     <ColetasDoBanco r={rel} raiz={raiz} atualizar={atualizar} pode={podeEditar(usuario?.papel)} />
                     <div className="min-h-0 flex-1 overflow-auto">
                       {aba === 'relatorio' && <PainelRelatorio r={rel} atualizar={atualizar} tecnicos={tecnicos} raiz={raiz} />}

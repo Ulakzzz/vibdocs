@@ -3541,3 +3541,56 @@ fieldset.somente-leitura {
   border-left: 3px solid var(--t-linha);
   padding-left: 0.7rem;
 }
+/* comentários do revisor */
+.balao-comentarios {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 1px solid var(--t-linha);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 13px;
+}
+.balao-comentarios.com {
+  border-color: transparent;
+  background: var(--color-sinal);
+  color: #000;
+  font-weight: 700;
+}
+.balao-aba {
+  margin-left: 0.3rem;
+  border-radius: 999px;
+  background: var(--color-sinal);
+  color: #000;
+  padding: 0 0.4rem;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gaveta-comentarios {
+  position: fixed;
+  top: 4.5rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 25;
+  display: flex;
+  width: min(26rem, calc(100vw - 2rem));
+  flex-direction: column;
+  border: 1px solid var(--t-linha);
+  border-radius: 14px;
+  background: var(--t-elevada);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.25);
+}
+.fio-comentario {
+  border-left: 3px solid var(--color-sinal);
+  padding-left: 0.7rem;
+}
+.fio-comentario.resolvido {
+  border-left-color: var(--t-linha);
+  opacity: 0.75;
+}
+.resposta-comentario {
+  margin-top: 0.4rem;
+  margin-left: 0.6rem;
+  border-left: 2px solid var(--t-linha);
+  padding-left: 0.6rem;
+}

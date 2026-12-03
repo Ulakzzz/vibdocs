@@ -5,6 +5,7 @@ import { gerarBancoDemo } from '../src/lib/omnitrend/bancoDemo'
 import { leitorJson } from '../src/lib/omnitrend/leitorJson'
 import { BancoOmnitrend } from '../src/lib/omnitrend/ler'
 import { tipoDoBanco } from '../src/lib/omnitrend/cliente'
+import { abertos, montarFios } from '../src/lib/comentarios'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -77,5 +78,24 @@ caso('banco fictício: tendência acompanha a condição da planilha', () => {
 caso('banco fictício conta como principal; modelos reais pequenos continuam modelo', () => {
   assert.equal(tipoDoBanco('Barreiro/ACI/ACI (DEMO).mdb', 300000), 'principal')
   assert.equal(tipoDoBanco('Barreiro/ACI/ACI.mdb', 300000), 'modelo')
+})
+caso('comentários: fios com respostas em ordem, resolvido e arquivos estranhos ignorados', () => {
+  const j = (o: object) => JSON.stringify(o)
+  const fios = montarFios({
+    'b1.json': j({ alvo: 'DEMO-1', texto: 'segundo', autor: 'Carla', em: '2026-12-02T10:00:00Z' }),
+    'a1.json': j({ alvo: 'relatorio', texto: 'primeiro', autor: 'Carla', em: '2026-12-01T10:00:00Z' }),
+    'a1-rz2.json': j({ texto: 'depois', autor: 'Bruno', em: '2026-12-01T12:00:00Z' }),
+    'a1-rz1.json': j({ texto: 'antes', autor: 'Bruno', em: '2026-12-01T11:00:00Z' }),
+    'a1-ok.json': j({ autor: 'Carla', em: '2026-12-01T13:00:00Z' }),
+    'x9-r1.json': j({ texto: 'órfã', autor: 'X', em: '2026' }),
+    'quebrado.json': '{',
+    'b1 (conflito).json': j({ texto: 'cópia do OneDrive', autor: 'X', em: '2026' }),
+  })
+  assert.deepEqual(fios.map((f) => f.c.texto), ['primeiro', 'segundo'])
+  assert.deepEqual(fios[0].respostas.map((r) => r.texto), ['antes', 'depois'])
+  assert.equal(fios[0].resolvido?.autor, 'Carla')
+  assert.equal(abertos(fios).length, 1)
+  assert.equal(abertos(fios, 'DEMO-1').length, 1)
+  assert.equal(abertos(fios, 'relatorio').length, 0)
 })
 console.log(`${ok} casos ok`)
