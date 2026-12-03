@@ -13,6 +13,8 @@ export function TabClientes({ pode }: { pode: boolean }) {
   const salvo = useClientes()
   const [c, setC] = useState<CadastroClientes>(salvo)
   const [sujo, setSujo] = useState(false)
+  // unidades já gravadas não mudam de nome (pastas, contas, nomes do farol e relatórios guardam o nome)
+  const salvas = new Set(salvo.clientes.flatMap((x) => x.unidades.map((u) => u.nome)))
   useEffect(() => {
     if (!sujo) setC(salvo)
   }, [salvo, sujo])
@@ -92,7 +94,14 @@ export function TabClientes({ pode }: { pode: boolean }) {
                 {cl.unidades.map((u, k) => (
                   <tr key={k} data-unidade={u.nome}>
                     <td>
-                      <input className="campo w-36" value={u.nome} onChange={(e) => mudarUnidade(i, k, { nome: e.target.value })} aria-label="Nome da unidade" />
+                      <input
+                        className="campo w-36"
+                        value={u.nome}
+                        readOnly={salvas.has(u.nome)}
+                        title={salvas.has(u.nome) ? 'O nome é a pasta no SharePoint e está nas contas e relatórios: para mudar, crie uma unidade nova.' : undefined}
+                        onChange={(e) => mudarUnidade(i, k, { nome: e.target.value })}
+                        aria-label="Nome da unidade"
+                      />
                     </td>
                     <td>
                       <input className="campo w-56" value={u.descricao ?? ''} onChange={(e) => mudarUnidade(i, k, { descricao: e.target.value })} aria-label={`Descrição de ${u.nome}`} />

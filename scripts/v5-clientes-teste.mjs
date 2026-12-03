@@ -64,6 +64,7 @@ await exemplo.getByRole('button', { name: '+ Unidade' }).click()
 await exemplo.getByLabel('Nome da unidade').last().fill('Fábrica Norte')
 await exemplo.getByLabel('Cidade de Fábrica Norte').fill('Joinville')
 await pg.getByRole('button', { name: 'Salvar clientes e unidades' }).click()
+confere(!(await exemplo.getByLabel('Nome da unidade').first().isEditable()), 'nome de unidade já gravada não pode ser mudado (é a pasta)')
 await pg.waitForTimeout(800)
 const cfg = await ler(['VibDocs', 'config', 'clientes.json'])
 const un = cfg.clientes[1]?.unidades.map((u) => u.nome) ?? []

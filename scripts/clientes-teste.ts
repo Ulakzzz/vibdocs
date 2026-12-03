@@ -63,4 +63,13 @@ caso('segundo cliente: código, cliente e cidade da unidade', () => {
   assert.equal(c.padraoCodigo('Nada', { versao: 1, clientes: [{ nome: 'Y', unidades: [{ nome: 'Z', rotas: true }] }] }), c.CODIGO_GERAL)
 })
 
+caso('contrato digitado fora do cadastro não muda o código (vale o cliente da unidade)', () => {
+  assert.equal(gerarCodigo('Barreiro', 'LAA', '2026-11', 1, '', 'Vallourec Tubos'), 'LAA-446V261101')
+  assert.equal(gerarCodigo('Jeceaba', 'AJU', '2026-11', 2, 'DWS', 'qualquer coisa'), 'DWS261102')
+  assert.equal(cidadePadrao('Mineração', 'X'), 'Brumadinho')
+})
+caso('nomes de unidade que não viram pasta ficam de fora', () => {
+  const r = c.limparCadastro({ clientes: [{ nome: 'C', unidades: [{ nome: '.' }, { nome: '..' }, { nome: 'Fim.' }, { nome: 'Fim ' }, { nome: 'Boa' }] }] })!
+  assert.deepEqual(r.clientes[0].unidades.map((u) => u.nome), ['Fim', 'Boa']) // "Fim " é aparado e vale
+})
 console.log(`${ok} casos ok`)

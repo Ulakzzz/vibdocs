@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { abertos, lerComentarios, type Fio } from './lib/comentarios'
 import { Comentarios } from './editor/Comentarios'
-import { clienteDe, unidadesComRotas, useClientes } from './lib/clientes'
+import { clienteDe, nomesUnidades, unidadesComRotas, useClientes } from './lib/clientes'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { GerenciarUsuarios, MeuPerfil } from './auth/Contas'
 import { TelaLogin } from './auth/TelaLogin'
@@ -100,6 +100,8 @@ export default function App() {
   // ---------- seleção ----------
   const cad = useClientes()
   const [usina, setUsina] = useState<string>(() => unidadesComRotas()[0] ?? '')
+  // cadastro de clientes carregado (ou mudado) sem a unidade escolhida: vai para a primeira com rotas
+  if (usina && !nomesUnidades(cad).includes(usina) && unidadesComRotas(cad)[0]) setUsina(unidadesComRotas(cad)[0])
   const [meses, setMeses] = useState<Record<string, string[]>>({})
   const [mes, setMes] = useState('') // "AAAA/MM-Mês" (pasta do SharePoint)
   const [linhas, setLinhas] = useState<LinhaControle[]>([])
@@ -860,7 +862,8 @@ export default function App() {
   const chaveRel = rel && usuario?.papel !== 'cliente' ? `${rel.usina}|${rel.mesReferencia}|${rel.sigla}` : '' // cliente não vê a conversa interna
   const [versaoFios, setVersaoFios] = useState(0)
   useEffect(() => {
-    if (!raiz || !chaveRel) return setFios([])
+    setFios([]) // outro relatório: os comentários do anterior não valem nem por um instante
+    if (!raiz || !chaveRel) return
     const [u, m, sg] = chaveRel.split('|')
     let vivo = true
     const ler = () => lerComentarios(raiz, { usina: u, mesReferencia: m, sigla: sg }).then((f) => vivo && setFios(f)).catch(() => {})
@@ -896,7 +899,7 @@ export default function App() {
     import('./lib/painelPdf').then((m) => m.atualizarPainelPdf(raiz, r.usina, r.mesReferencia, linhas, r)).catch(() => {})
   }
   const exportarPdf = () => {
-    if (relAtual.current?.status !== 'emitido' && !podeEmitir()) return
+    if (relAtual.current?.status !== 'emitido' && podeEditar(papelRef.current as Usuario['papel']) && !podeEmitir()) return
     marcarEmitido()
     setPdf('preparando')
     setTimeout(() => {
@@ -1456,7 +1459,7 @@ export default function App() {
             lendoLinhas ? (
               <Carregando texto={`Lendo a planilha de ${usina}…`} />
             ) : (
-              <PainelUsina usina={usina} mesRef={mesRef} linhas={linhasEmDia ? linhas : []} raiz={raiz} presenca={sinais.outros} abrirArea={abrirArea} />
+              <PainelUsina usina={usina} mesRef={mesRef} linhas={linhasEmDia ? linhas : []} raiz={raiz} presenca={sinais.outros} abrirArea={abrirArea} podeGravar={podeEditar(usuario?.papel)} />
             )
           ) : !rel ? (
             <Carregando texto="Carregando o relatório…" />

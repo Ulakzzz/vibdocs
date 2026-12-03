@@ -54,8 +54,13 @@ export function TelaSaude(p: { raiz?: FileSystemDirectoryHandle; usinas: string[
     const atual = criteriosCompletos((await carregarConfig<CriteriosSaude>('saude-criterios')) ?? lerConfig<CriteriosSaude>('saude-criterios'))
     const mexeram = JSON.stringify({ t: atual.tipos, f: atual.faixas }) !== JSON.stringify({ t: base.tipos, f: base.faixas })
     if (mexeram && !confirm('Outra pessoa mudou os pesos ou as faixas depois que você abriu. Gravar os seus por cima?')) return false
-    await salvarCriterios({ ...atual, tipos: novo.tipos, faixas: novo.faixas })
-    return true
+    try {
+      await salvarConfig('saude-criterios', { ...atual, tipos: novo.tipos, faixas: novo.faixas })
+      return true
+    } catch (e) {
+      avisar(`Não consegui salvar: ${(e as Error).message}`, 'erro')
+      return false // a edição continua na tela
+    }
   }
   const mudarEquip = (tag: string, parte: { tipo?: string; criticidade?: Criticidade }) => {
     const atual = criteriosCompletos(lerConfig<CriteriosSaude>('saude-criterios'))

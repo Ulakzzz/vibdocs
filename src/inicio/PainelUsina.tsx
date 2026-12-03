@@ -25,6 +25,8 @@ export function PainelUsina(p: {
   raiz?: FileSystemDirectoryHandle
   presenca: Sinal[]
   abrirArea: (sigla: string) => void
+  /** pode gravar na pasta (gera o PDF do painel) */
+  podeGravar?: boolean
 }) {
   const { usina, mesRef, linhas, raiz } = p
   const siglas = useMemo(() => [...new Set(linhas.map((l) => siglaArea(l.local)))], [linhas])
@@ -74,9 +76,11 @@ export function PainelUsina(p: {
 
   return (
     <section className="painel-usina space-y-4 overflow-auto p-5" aria-label={`Visão da usina ${usina}`}>
-      <div className="flex justify-end">
-        <BotaoPdfPainel usina={usina} mesRef={mesRef} linhas={linhas} rels={dados.rels} raiz={raiz} />
-      </div>
+      {p.podeGravar && (
+        <div className="flex justify-end">
+          <BotaoPdfPainel usina={usina} mesRef={mesRef} linhas={linhas} rels={dados.rels} raiz={raiz} />
+        </div>
+      )}
       <div className="painel-totais grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(
           [

@@ -93,7 +93,7 @@ export function limparCadastro(c: unknown): CadastroClientes | undefined {
     const unidades: Unidade[] = []
     for (const u of Array.isArray(cl.unidades) ? cl.unidades : []) {
       const n = texto(u?.nome)
-      if (!n || vistos.has(n.toLowerCase()) || /[\\/:*?"<>|]/.test(n)) continue // vira nome de pasta
+      if (!n || vistos.has(n.toLowerCase()) || /[\\/:*?"<>|]/.test(n) || /^\.+$|\.$/.test(n)) continue // vira nome de pasta (OneDrive não aceita "." no fim)
       vistos.add(n.toLowerCase())
       unidades.push({
         nome: n,
@@ -148,3 +148,6 @@ export const padraoCodigo = (nome: string, cad = cadastroClientes()) => {
   const u = unidadeDe(nome, cad)
   return u?.codigo || cad.clientes.find((c) => c.nome === (u?.cliente ?? clienteDe(nome, cad)))?.codigo || CODIGO_GERAL
 }
+/** Contrato que vale para as regras: o informado, se for um cliente cadastrado; senão o cliente da unidade. */
+export const contratoDe = (usina: string, contrato?: string, cad = cadastroClientes()) =>
+  contrato && cad.clientes.some((c) => c.nome === contrato) ? contrato : clienteDe(usina, cad)

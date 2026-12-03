@@ -6,7 +6,7 @@ import { itemCadastro } from './cadastro'
 import { conclusaoDesejada, gutPrincipal } from './gut'
 import type { CriteriosGut } from './gutCriterios'
 import { siglaArea, type LinhaControle } from './controle'
-import { cadastroClientes, clienteDe, padraoCodigo, prefixosTag, unidadeDe } from './clientes'
+import { cadastroClientes, clienteDe, contratoDe, padraoCodigo, prefixosTag, unidadeDe } from './clientes'
 import { mesCurto, mesesDoQuadro, reincidenteDesde, type Execucao, type Historico } from './historico'
 
 /** Dados do técnico usados no relatório (vindos do perfil). */
@@ -210,9 +210,10 @@ export const setorDaTag = (tag: string) => {
 }
 
 /** Código do relatório pelo padrão do contrato (ex.: LAA-446V261101, VMN-446M261101, DWS261102). */
-export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequencia: number, setor = '', contrato = clienteDe(usina)) {
+export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequencia: number, setor = '', contrato?: string) {
   const [aaaa, mm] = mesRef.split('-')
-  const r = regrasContrato(contrato)
+  // contrato fora do cadastro (digitado à mão, cliente renomeado): vale o cliente da unidade
+  const r = regrasContrato(lerConfig<Record<string, RegrasContrato>>('contratos')?.[contrato ?? ''] ? contrato : contratoDe(usina, contrato))
   const padrao = r.codigo[usina] ?? r.codigo['*'] ?? '{SIGLA}-{AAMM}{NN}'
   return padrao
     .replace('{SIGLA}', sigla || 'XXX')
@@ -221,7 +222,7 @@ export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequen
     .replace('{NN}', String(sequencia).padStart(2, '0'))
 }
 
-export const cidadePadrao = (usina: string, contrato = clienteDe(usina)) => regrasContrato(contrato).cidade[usina] ?? ''
+export const cidadePadrao = (usina: string, contrato?: string) => regrasContrato(contratoDe(usina, contrato)).cidade[usina] ?? ''
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
