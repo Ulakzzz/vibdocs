@@ -72,6 +72,11 @@ const SECOES: Secao[] = [
               Na aba <b>Equipamentos</b>, confira a condição de cada um (1 a 4). Alerta e alarme viram páginas de anomalia.
             </>,
             <>
+              Clique na <b>TAG</b> (nas abas Equipamentos ou Anomalias) para ver a <b>linha do tempo</b> do equipamento: um ponto por mês com
+              relatório, com a condição, o GUT principal, o modo de falha e o código. <b>Abrir</b> leva ao relatório daquele mês (o atual é salvo
+              antes).
+            </>,
+            <>
               Na aba <b>Anomalias</b>, escolha o equipamento à esquerda. No topo aparece a <b>nota do equipamento</b>, se houver (o que a equipe já
               sabe dele). Use <b>+ Adicionar nota do equipamento</b> para registrar algo que o próximo técnico precisa saber.
             </>,
