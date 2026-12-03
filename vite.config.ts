@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-// base relativo: funciona em https://ulakzzz.github.io/vibdocs/ e, depois, em domínio próprio.
+// base relativo: funciona em https://raulgomesrds.github.io/vibdocs/ e, depois, em domínio próprio.
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],

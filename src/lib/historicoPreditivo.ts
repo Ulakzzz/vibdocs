@@ -3,13 +3,18 @@
 // (PBKDF2-SHA256 → AES-GCM), igual ao site. Nada sai do navegador e a senha não é guardada.
 import * as XLSX from 'xlsx'
 
-const BASE_PADRAO = 'https://ulakzzz.github.io/historico-preditivo/dados/'
+/** Conta do GitHub que publica os dois sites. Publicado no GitHub Pages, vale o endereço da própria página
+ *  (assim, trocar o nome da conta não quebra nada); fora dele (testes locais), esta conta. */
+export const CONTA_GITHUB = 'raulgomesrds'
+const ORIGEM =
+  typeof location !== 'undefined' && location.hostname.endsWith('.github.io') ? location.origin : `https://${CONTA_GITHUB}.github.io`
+const BASE_PADRAO = `${ORIGEM}/historico-preditivo/dados/`
 /** Testes locais podem apontar para uma pasta do próprio site (?hp=/caminho/). */
 function base() {
   const q = new URLSearchParams(location.search).get('hp')
   return q && q.startsWith('/') ? q : BASE_PADRAO
 }
-export const SITE_HISTORICO = 'https://ulakzzz.github.io/historico-preditivo/'
+export const SITE_HISTORICO = `${ORIGEM}/historico-preditivo/`
 
 export interface RegistroHP {
   localizacao: string
