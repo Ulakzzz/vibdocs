@@ -31,6 +31,7 @@ import { raizConfig, useConfig } from '../lib/config'
 import { garantirFoto, itemCadastro } from '../lib/cadastro'
 import { Abas, btn, btnMini, Campo, Texto, TextoLongo } from './campos'
 import { NotaEquipamento } from './NotaEquipamento'
+import { EditorMarcas } from './EditorMarcas'
 
 type Atualizar = (f: (r: Relatorio) => Relatorio) => void
 
@@ -464,6 +465,22 @@ function Imagens({
       adicionar(arqs, arqs.map(() => 'imagem colada'))
     }
   }
+  // ...e em qualquer lugar da anomalia: imagem colada fora da área também entra (texto colado segue normal)
+  const [editando, setEditando] = useState<string>()
+  const colarFora = useRef(adicionar)
+  colarFora.current = adicionar
+  useEffect(() => {
+    const ouvir = (ev: ClipboardEvent) => {
+      if (ev.defaultPrevented || editando || document.querySelector('[role=dialog]')) return
+      const arqs = [...(ev.clipboardData?.items ?? [])].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()!).filter(Boolean)
+      if (!arqs.length) return
+      ev.preventDefault()
+      void colarFora.current(arqs, arqs.map(() => 'imagem colada'))
+    }
+    addEventListener('paste', ouvir)
+    return () => removeEventListener('paste', ouvir)
+  }, [editando])
+  const imgEditando = imagens.find((i) => i.id === editando)
 
   return (
     <section>
@@ -537,7 +554,7 @@ function Imagens({
       {imagens.length > 0 && (
         <ul className="mt-2 space-y-1">
           {imagens.map((img) => (
-            <li key={img.id} className="linha-viva flex items-center gap-3 rounded-[12px] border border-linha p-2 text-xs">
+            <li key={img.id} data-img-id={img.id} className="linha-viva flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-linha p-2 text-xs">
               <Miniatura id={img.id} />
               <span className="min-w-0 flex-1 truncate">{img.nome}</span>
               <select
@@ -562,12 +579,25 @@ function Imagens({
                 <option value="conter">Ajustar (inteira)</option>
                 <option value="preencher">Preencher (recorta)</option>
               </select>
+              <button className={btnMini} title="Seta, círculo, retângulo ou texto por cima da imagem" onClick={() => setEditando(img.id)}>
+                Marcar{img.marcas?.length ? ` (${img.marcas.length})` : ''}
+              </button>
               <button className={btnMini} onClick={() => mudar(imagens.filter((i) => i.id !== img.id))}>
                 remover
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {imgEditando && (
+        <EditorMarcas
+          img={imgEditando}
+          fechar={() => setEditando(undefined)}
+          salvar={(marcas) => {
+            mudar(imagens.map((i) => (i.id === imgEditando.id ? { ...i, marcas: marcas.length ? marcas : undefined } : i)))
+            setEditando(undefined)
+          }}
+        />
       )}
     </section>
   )

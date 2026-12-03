@@ -3,6 +3,7 @@
 // Na impressão, é só o desenho estático.
 import { useEffect, useRef, useState, type PointerEvent as PE } from 'react'
 import { urlImagem } from '../lib/imagens'
+import { MarcasSvg } from './MarcasSvg'
 import { AREA_IMAGENS_MM, posicaoLivre, type ImagemRef } from '../lib/relatorio'
 
 type Pos = { x: number; y: number; l: number; a: number }
@@ -17,11 +18,22 @@ const limitar = (p: Pos): Pos => {
 
 function Foto({ img }: { img: ImagemRef }) {
   const [url, setUrl] = useState<string>()
+  const [tam, setTam] = useState<{ W: number; H: number }>()
   useEffect(() => {
     urlImagem(img.id).then(setUrl)
   }, [img.id])
   return url ? (
-    <img src={url} alt={img.nome} draggable={false} className="h-full w-full" style={{ objectFit: img.ajuste === 'preencher' ? 'cover' : 'contain' }} />
+    <div className="relative h-full w-full overflow-hidden">
+      <img
+        src={url}
+        alt={img.nome}
+        draggable={false}
+        className="h-full w-full"
+        style={{ objectFit: img.ajuste === 'preencher' ? 'cover' : 'contain' }}
+        onLoad={(ev) => setTam({ W: ev.currentTarget.naturalWidth, H: ev.currentTarget.naturalHeight })}
+      />
+      {tam && !!img.marcas?.length && <MarcasSvg marcas={img.marcas} W={tam.W} H={tam.H} ajuste={img.ajuste} />}
+    </div>
   ) : null
 }
 
