@@ -199,13 +199,32 @@ const SECOES: Secao[] = [
     ),
   },
   {
+    id: 'revisao',
+    titulo: 'Comentários do revisor e painel em PDF',
+    corpo: (
+      <>
+        <p>
+          Com o relatório <b>Em revisão</b>, o revisor (ou o administrador) clica no balão <b>💬</b> ao lado do código e comenta o relatório inteiro ou
+          uma anomalia. O técnico vê o número de comentários abertos no balão e na aba Anomalias, responde e marca <b>Resolvido</b>. Ao emitir com
+          comentários abertos, o VibDocs pergunta antes. O cliente não vê os comentários.
+        </p>
+        <p>
+          <b>PDF do painel</b> (na página da usina): uma página com o resumo do mês (áreas, condição dos equipamentos e os que estão em alerta ou
+          alarme com a recomendação) para ler no celular. Fica em VibDocs/paineis/usina/AAAA-MM.pdf e é refeito sempre que um relatório da usina é
+          emitido.
+        </p>
+        <p className="ajuda-dica">Cada comentário, resposta e resolução é um arquivo em …/rascunhos/usina/AAAA/MM/área/comentarios: dois colegas nunca gravam o mesmo arquivo.</p>
+      </>
+    ),
+  },
+  {
     id: 'demo',
     titulo: 'Demonstração',
     corpo: (
       <p>
-        O endereço do VibDocs com <b>?demo</b> no fim abre uma demonstração completa com dados fictícios (3 usinas, 6 meses, relatórios, anomalias,
-        imagens, colegas online), tudo guardado só no navegador, sem SharePoint. A faixa no rodapé troca a conta (Administrador, Editor, Revisor,
-        Cliente) e <b>Recomeçar</b> apaga o que foi feito.
+        O endereço do VibDocs com <b>?demo</b> no fim abre uma demonstração completa com dados fictícios (dois clientes, 4 unidades, 6 meses, relatórios,
+        anomalias, imagens, comentários do revisor, bancos de vibração, histórico preditivo desde 2022, colegas online), tudo guardado só no navegador,
+        sem SharePoint. A faixa no rodapé troca a conta (Administrador, Editor, Revisor, Clientes) e <b>Recomeçar</b> apaga o que foi feito.
       </p>
     ),
   },

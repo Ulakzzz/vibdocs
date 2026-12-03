@@ -77,6 +77,12 @@ export async function gravarTexto(dir: FileSystemDirectoryHandle, nome: string, 
   await w.close()
 }
 
+export async function gravarBlob(dir: FileSystemDirectoryHandle, nome: string, conteudo: Blob) {
+  const w = await (await dir.getFileHandle(nome, { create: true })).createWritable()
+  await w.write(conteudo)
+  await w.close()
+}
+
 export async function lerTexto(dir: FileSystemDirectoryHandle, nome: string): Promise<string | undefined> {
   try {
     return await (await (await dir.getFileHandle(nome)).getFile()).text()

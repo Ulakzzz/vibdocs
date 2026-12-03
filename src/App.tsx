@@ -884,8 +884,17 @@ export default function App() {
   // Exportar PDF com o botão de progresso: a borda se completa, abre a impressão e mostra "pronto"
   const [pdf, setPdf] = useState<'' | 'preparando' | 'pronto'>('')
   // exportar marca o relatório como emitido (o técnico pode voltar o andamento no seletor)
-  const marcarEmitido = () =>
-    relAtual.current?.status !== 'emitido' && podeEditar(papelRef.current as Usuario['papel']) && atualizar((x) => ({ ...x, status: 'emitido', emitidoEm: new Date().toISOString() }))
+  const marcarEmitido = () => {
+    const r = relAtual.current
+    if (!r || r.status === 'emitido' || !podeEditar(papelRef.current as Usuario['papel'])) return
+    atualizar((x) => ({ ...x, status: 'emitido', emitidoEm: new Date().toISOString() }))
+    atualizarPainelDoMes({ ...r, status: 'emitido' })
+  }
+  /** painel do mês em PDF (para o celular): refeito a cada relatório emitido da unidade */
+  const atualizarPainelDoMes = (r: Relatorio) => {
+    if (!raiz || r.avulso || r.usina !== usina || r.mesReferencia !== mesRef || !linhasEmDia || !linhas.length) return
+    import('./lib/painelPdf').then((m) => m.atualizarPainelPdf(raiz, r.usina, r.mesReferencia, linhas, r)).catch(() => {})
+  }
   const exportarPdf = () => {
     if (relAtual.current?.status !== 'emitido' && !podeEmitir()) return
     marcarEmitido()
@@ -1516,7 +1525,11 @@ export default function App() {
                         rotulo="Andamento do relatório"
                         valor={rel.status ?? 'rascunho'}
                         estiloBotao={{ ['--c' as string]: STATUS_RELATORIO[rel.status ?? 'rascunho'].cor }}
-                        mudar={(v) => (v !== 'emitido' || rel.status === 'emitido' || podeEmitir()) && atualizar((x) => ({ ...x, status: v as StatusRelatorio, emitidoEm: v === 'emitido' ? (x.emitidoEm ?? new Date().toISOString()) : x.emitidoEm }))}
+                        mudar={(v) => {
+                          if (v === 'emitido' && rel.status !== 'emitido' && !podeEmitir()) return
+                          atualizar((x) => ({ ...x, status: v as StatusRelatorio, emitidoEm: v === 'emitido' ? (x.emitidoEm ?? new Date().toISOString()) : x.emitidoEm }))
+                          if (v === 'emitido' && rel.status !== 'emitido') atualizarPainelDoMes({ ...rel, status: 'emitido' })
+                        }}
                         opcoes={(Object.keys(STATUS_RELATORIO) as StatusRelatorio[]).map((k) => ({ valor: k, rotulo: STATUS_RELATORIO[k].nome, cor: STATUS_RELATORIO[k].cor }))}
                       />
                     </div>

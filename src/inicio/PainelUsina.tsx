@@ -6,6 +6,7 @@ import { siglaArea, type LinhaControle } from '../lib/controle'
 import { mesCurto } from '../lib/historico'
 import { anomaliasDe, condicoesDoMes, resumoAreas, totais, ultimosMeses, type RelsDoMes, type StatusArea } from '../lib/painelUsina'
 import { relatoriosDoMes, siglasComRascunho } from '../lib/rascunho'
+import { gravarBlob, subpasta } from '../lib/pasta'
 import { STATUS_RELATORIO } from '../lib/relatorio'
 import type { Sinal } from '../lib/sinais'
 import { Carregando } from '../ui/Contador'
@@ -73,6 +74,9 @@ export function PainelUsina(p: {
 
   return (
     <section className="painel-usina space-y-4 overflow-auto p-5" aria-label={`Visão da usina ${usina}`}>
+      <div className="flex justify-end">
+        <BotaoPdfPainel usina={usina} mesRef={mesRef} linhas={linhas} rels={dados.rels} raiz={raiz} />
+      </div>
       <div className="painel-totais grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(
           [
@@ -174,5 +178,35 @@ export function PainelUsina(p: {
         </div>
       </div>
     </section>
+  )
+}
+
+/** Gera o painel do mês em PDF (uma página, para o celular), grava em VibDocs/paineis e baixa. */
+function BotaoPdfPainel(p: { usina: string; mesRef: string; linhas: LinhaControle[]; rels: RelsDoMes; raiz?: FileSystemDirectoryHandle }) {
+  const [estado, setEstado] = useState('')
+  const gerar = async () => {
+    setEstado('gerando…')
+    try {
+      const { caminhoPainel, gerarPainelPdf, montarDadosPainel } = await import('../lib/painelPdf')
+      const blob = await gerarPainelPdf(montarDadosPainel(p.usina, p.mesRef, p.linhas, p.rels))
+      const c = caminhoPainel(p.usina, p.mesRef)
+      if (p.raiz) await gravarBlob(await subpasta(p.raiz, c.slice(0, -1), true), c.at(-1)!, blob)
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `Painel ${p.usina} ${p.mesRef}.pdf`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+      setEstado(p.raiz ? `salvo em ${c.join('/')}` : 'pronto')
+    } catch (e) {
+      setEstado(`falhou: ${e instanceof Error ? e.message : e}`)
+    }
+  }
+  return (
+    <div className="flex items-center gap-2 text-xs text-cinza">
+      {estado && <span data-estado-pdf>{estado}</span>}
+      <button className="balao-comentarios" onClick={() => void gerar()} title="Uma página com o resumo do mês, para ler no celular">
+        PDF do painel
+      </button>
+    </div>
   )
 }
