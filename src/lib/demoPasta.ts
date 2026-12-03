@@ -32,12 +32,12 @@ export const CONTAS_DEMO: { id: string; nome: string; cargo: string; papel: Pape
   { id: 'demo-eduardo', nome: 'Eduardo Alves', cargo: 'Técnico de termografia', papel: 'tecnico', pendente: true },
 ]
 
-interface AreaDemo {
+export interface AreaDemo {
   sigla: string
   titulo: string
   equipamentos: string[]
 }
-const AREAS: Record<string, AreaDemo[]> = {
+export const AREAS: Record<string, AreaDemo[]> = {
   Barreiro: [
     { sigla: 'ACI', titulo: 'Aciaria', equipamentos: ['EXAUSTOR DESPOEIRAMENTO 1', 'MOTOR EXAUSTOR 1', 'BOMBA AGUA RESFRIAMENTO 1', 'BOMBA AGUA RESFRIAMENTO 2', 'REDUTOR PONTE ROLANTE', 'VENTILADOR TORRE 1', 'COMPRESSOR DE AR 1', 'MOTOR PRINCIPAL FORNO'] },
     { sigla: 'LAM', titulo: 'Laminação', equipamentos: ['REDUTOR CADEIRA 1', 'REDUTOR CADEIRA 2', 'MOTOR CADEIRA 1', 'MOTOR CADEIRA 2', 'BOMBA HIDRAULICA 1', 'VENTILADOR MOTOR PRINCIPAL', 'TRANSPORTADOR DE ROLOS 1', 'BOMBA LUBRIFICACAO'] },
@@ -85,7 +85,7 @@ const PERFIS: string[][] = [
   ['2', '2', '3', '3', '3', '3'], // reincidente
 ]
 
-const tagDe = (sigla: string, i: number) => `DEMO-${sigla}-${String(10 * (i + 1)).padStart(3, '0')}`
+export const tagDe = (sigla: string, i: number) => `DEMO-${sigla}-${String(10 * (i + 1)).padStart(3, '0')}`
 const mesPasta = (mesRef: string) => `${mesRef.slice(5)}-${MESES_PASTA[Number(mesRef.slice(5)) - 1]}`
 function mesesAte(mesRef: string, n: number) {
   const [a, m] = mesRef.split('-').map(Number)
@@ -95,12 +95,12 @@ function mesesAte(mesRef: string, n: number) {
   })
 }
 
-function perfilDe(usina: string, ai: number, i: number) {
+export function perfilDe(usina: string, ai: number, i: number) {
   const desloc = { Barreiro: 0, Jeceaba: 3, Mineração: 5, 'Fábrica Sul': 1 }[usina] ?? 0
   return PERFIS[(i + ai * 2 + desloc) % PERFIS.length]
 }
 
-function rng(semente: number) {
+export function rng(semente: number) {
   let a = semente
   return () => {
     a |= 0

@@ -3459,3 +3459,85 @@ fieldset.somente-leitura {
   outline: 2px solid var(--color-sinal, #f5c518);
   outline-offset: -2px;
 }
+
+/* ---------- v5: histórico preditivo fictício (demonstração) e clientes ---------- */
+.selo-ficticio {
+  margin-left: 0.5rem;
+  border-radius: 999px;
+  background: var(--t-sinal-suave);
+  padding: 0.1rem 0.6rem;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.selo-reincidente {
+  margin-left: 0.4rem;
+  border-radius: 4px;
+  background: #fde2e2;
+  color: #991b1b;
+  padding: 0 0.35rem;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tabela-historico th,
+.tabela-historico td,
+.tabela-clientes th,
+.tabela-clientes td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--t-linha);
+  vertical-align: middle;
+}
+.tabela-historico tbody tr {
+  cursor: pointer;
+}
+.tabela-historico tbody tr:hover,
+.tabela-historico tbody tr.ativo {
+  background: var(--t-sinal-suave);
+}
+.linha-tempo-hist .faixa-tec {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.6rem;
+}
+.linha-tempo-hist .rot {
+  font-size: 12px;
+  color: var(--t-texto-2);
+}
+.linha-tempo-hist .trilha {
+  position: relative;
+  height: 1.2rem;
+  border-bottom: 1px solid var(--t-linha);
+}
+.linha-tempo-hist .trilha.anos {
+  border: 0;
+}
+.linha-tempo-hist .marca-ano {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--t-linha);
+}
+.linha-tempo-hist .ano {
+  position: absolute;
+  font-size: 10px;
+  color: var(--t-texto-3);
+}
+.linha-tempo-hist .ponto {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 999px;
+  border: 1px solid rgb(0 0 0 / 0.25);
+}
+.item-hist {
+  border-left: 3px solid var(--t-linha);
+  padding-left: 0.7rem;
+}

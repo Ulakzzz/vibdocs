@@ -52,6 +52,7 @@ import { Inicio } from './inicio/Inicio'
 import { PainelUsina } from './inicio/PainelUsina'
 import { LinhaDoTempo } from './editor/LinhaDoTempo'
 import { TelaHistorico } from './historico/TelaHistorico'
+import { HistoricoDemo } from './historico/HistoricoDemo'
 import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
@@ -1257,7 +1258,7 @@ export default function App() {
 
         {(historicoAberto || tela === 'historico') && (
           <main className="min-w-0 flex-1 overflow-hidden" hidden={tela !== 'historico'}>
-            <TelaHistorico />
+            {naDemo ? <HistoricoDemo /> : <TelaHistorico />}
           </main>
         )}
         {tela === 'cadastros' ? (

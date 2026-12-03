@@ -72,7 +72,22 @@ await pg.locator('aside button[title="Início"]').click()
 await pg.locator('.cartao-usina', { hasText: 'Fábrica Norte' }).waitFor({ timeout: 10000 })
 confere(true, 'a unidade nova aparece no início sem recarregar')
 
-// 5. cliente da outra empresa só vê a fábrica dele no portal
+// 5. histórico preditivo fictício (sem o site real, sem iframe)
+await pg.locator('aside button[title^="Histórico"]').click()
+await pg.locator('[data-historico-demo] .tabela-historico tbody tr').first().waitFor({ timeout: 10000 })
+confere(!(await pg.locator('iframe.historico-quadro').count()), 'na demonstração o Histórico não abre o site real')
+await pg.getByLabel('Buscar no histórico').fill('demo-aci-030')
+await pg.getByText(/relatório\(s\)\./).waitFor()
+const tags = await pg.locator('.tabela-historico tbody tr').evaluateAll((l) => l.map((x) => x.getAttribute('data-tag')))
+confere(tags.length > 0 && tags.every((t) => t === 'DEMO-ACI-030'), `busca pela TAG (${tags.length} relatórios)`)
+await pg.locator('.tabela-historico tbody tr').first().click()
+const tecs = await pg.locator('.painel-equip-hist .faixa-tec[data-tecnica]').evaluateAll((l) => l.map((x) => x.getAttribute('data-tecnica')))
+confere(tecs.includes('vibracao') && tecs.length >= 2, `linha do tempo do equipamento com várias técnicas (${tecs.join(', ')})`)
+const datas = await pg.locator('.tabela-historico tbody td:first-child').allInnerTexts()
+const hoje = new Date()
+confere(datas.every((d) => new Date(d.split('/').reverse().join('-')) <= hoje), 'nenhum relatório com data futura')
+
+// 6. cliente da outra empresa só vê a fábrica dele no portal
 await pg.locator('.faixa-demo select').selectOption('demo-fernanda')
 await pg.locator('.portal-cliente').waitFor({ timeout: 20000 })
 await pg.locator('.cartao-portal .medidor-saude').first().waitFor({ timeout: 30000 })
