@@ -226,7 +226,7 @@ export default function App() {
   const [recentesPaleta, setRecentesPaleta] = useState<Relatorio[]>([])
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('[aria-modal="true"]')) {
         e.preventDefault()
         setPaleta((v) => !v)
       }
@@ -731,7 +731,8 @@ export default function App() {
   // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z): fora de campos de texto, para não brigar com o desfazer da digitação
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return
+      if (!(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
+      if (document.querySelector('[aria-modal="true"]')) return // janela aberta (ex.: marcar imagem) tem o próprio desfazer
       const alvo = e.target as HTMLElement
       if (alvo.closest('input, textarea, [contenteditable="true"]')) return
       const k = e.key.toLowerCase()

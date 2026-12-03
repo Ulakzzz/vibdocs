@@ -55,20 +55,32 @@ export function EditorMarcas(p: { img: ImagemRef; salvar: (marcas: Marca[]) => v
     if (selecionada) mudar(marcas.map((m) => (m.id === selecionada ? { ...m, cor: c } : m)))
   }
 
-  // teclado: Esc cancela, Ctrl+Z desfaz, Delete remove a selecionada (fora do campo de texto)
-  const atalhos = useRef({ desfazer, remover, fechar: p.fechar })
-  atalhos.current = { desfazer, remover, fechar: p.fechar }
+  // fechar sem salvar (clique fora ou Esc): pergunta antes se houve mudança; o botão Cancelar descarta direto
+  const sair = () => {
+    if (passado.length && !confirm('Descartar as marcas feitas agora?')) return
+    p.fechar()
+  }
+
+  // teclado (na captura, antes dos atalhos do app: Ctrl+Z aqui não desfaz o relatório):
+  // Esc fecha (ou limpa o texto), Ctrl+Z desfaz, Delete remove a selecionada (fora do campo de texto)
+  const atalhos = useRef({ desfazer, remover, sair })
+  atalhos.current = { desfazer, remover, sair }
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       const noCampo = (e.target as HTMLElement)?.tagName === 'INPUT'
-      if (e.key === 'Escape') atalhos.current.fechar()
-      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !noCampo) {
-        e.preventDefault()
-        atalhos.current.desfazer()
+      const k = e.key.toLowerCase()
+      if (e.key === 'Escape') {
+        if (noCampo && (e.target as HTMLInputElement).value) setTexto('')
+        else atalhos.current.sair()
+      } else if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y' || k === 'k')) {
+        if (k === 'z' && !noCampo) atalhos.current.desfazer()
+        if (k !== 'z' || !noCampo) e.preventDefault()
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && !noCampo) atalhos.current.remover()
+      else return
+      e.stopImmediatePropagation()
     }
-    addEventListener('keydown', tecla)
-    return () => removeEventListener('keydown', tecla)
+    addEventListener('keydown', tecla, true)
+    return () => removeEventListener('keydown', tecla, true)
   }, [])
 
   // ponto do ponteiro em % da imagem (o SVG tem viewBox = tamanho natural)
@@ -104,7 +116,7 @@ export function EditorMarcas(p: { img: ImagemRef; salvar: (marcas: Marca[]) => v
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={p.fechar}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={sair}>
       <section
         className="editor-marcas surgir flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-[18px] border border-linha bg-elevada shadow-[var(--t-sombra)]"
         role="dialog"

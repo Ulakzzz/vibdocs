@@ -472,6 +472,9 @@ function Imagens({
   useEffect(() => {
     const ouvir = (ev: ClipboardEvent) => {
       if (ev.defaultPrevented || editando || document.querySelector('[role=dialog]')) return
+      // Excel/Word põem texto e uma imagem juntos: num campo de texto, vale o texto
+      const alvo = ev.target as HTMLElement | null
+      if (alvo?.closest?.('input, textarea, [contenteditable="true"]') && ev.clipboardData?.types.includes('text/plain')) return
       const arqs = [...(ev.clipboardData?.items ?? [])].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()!).filter(Boolean)
       if (!arqs.length) return
       ev.preventDefault()

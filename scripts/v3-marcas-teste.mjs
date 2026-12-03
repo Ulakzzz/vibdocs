@@ -165,6 +165,43 @@ const px = await pg.evaluate(async (id) => {
 }, idImg)
 confere(px.com[0] > 170 && px.com[1] < 90 && px.sem[1] > 200, `Word: marca queimada na figura ${JSON.stringify(px)}`)
 
+// colar de Office (texto + imagem no clipboard) num campo de texto: é texto, não vira imagem
+const office = await pg.evaluate(async () => {
+  const ta = [...document.querySelectorAll('textarea')].find((t) => t.offsetParent)
+  ta.focus()
+  const c = document.createElement('canvas')
+  c.width = 20
+  c.height = 10
+  const b = await new Promise((ok) => c.toBlob(ok, 'image/png'))
+  const dt = new DataTransfer()
+  dt.setData('text/plain', 'A1\tB1')
+  dt.items.add(new File([b], 'celulas.png', { type: 'image/png' }))
+  const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+  ta.dispatchEvent(ev)
+  await new Promise((ok) => setTimeout(ok, 800))
+  return { bloqueou: ev.defaultPrevented, imagens: document.querySelectorAll('li[data-img-id]').length }
+})
+confere(!office.bloqueou && office.imagens === 1, `colar células do Excel num campo de texto não vira imagem ${JSON.stringify(office)}`)
+
+// Ctrl+Z no editor desfaz só a marca (não o relatório), e fechar sem querer pede confirmação
+await linhaImg.getByRole('button', { name: /^Marcar/ }).click()
+await editor.getByRole('button', { name: 'Retângulo' }).click()
+const nImgs = await pg.locator('li[data-img-id]').count()
+await desenhar(0.05, 0.05, 0.3, 0.3)
+await pg.keyboard.press('Control+z')
+await pg.waitForTimeout(600)
+confere((await editor.count()) === 1 && (await nMarcas()) === 1 && (await pg.locator('li[data-img-id]').count()) === nImgs && (await naPrevia()) === 1, `Ctrl+Z no editor desfaz só a marca (prévia: ${await naPrevia()})`)
+await desenhar(0.05, 0.05, 0.3, 0.3)
+let perguntou = 0
+const recusar = (d) => (perguntou++, d.dismiss())
+pg.on('dialog', recusar)
+await pg.mouse.click(5, 5) // fora da janela
+await pg.keyboard.press('Escape')
+await pg.waitForTimeout(500)
+pg.off('dialog', recusar)
+confere(perguntou === 2 && (await editor.count()) === 1 && (await nMarcas()) === 2, `clique fora / Esc com marcas novas perguntam antes de descartar (${perguntou})`)
+await editor.getByRole('button', { name: 'Cancelar' }).click()
+
 confere(erros.length === 0, `sem erros na página ${erros.slice(0, 3).join(' | ')}`)
 await nav.close()
 process.exit(falhas ? 1 : 0)
