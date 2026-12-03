@@ -161,6 +161,55 @@ const SECOES: Secao[] = [
     ),
   },
   {
+    id: 'saude',
+    titulo: 'Saúde dos ativos (todas as técnicas)',
+    corpo: (
+      <>
+        <p>
+          A tela <b>Saúde dos ativos</b> (ícone de coração na barra lateral) junta as técnicas preditivas num índice de 0 a 100 por equipamento e
+          por usina. Cada técnica dá a condição do mês (1 Normal = 100, 2 Pré-alerta = 70, 3 Alerta = 40, 4 Alarme = 10); o tipo do equipamento
+          define o peso de cada técnica, e a usina é a média ponderada pela criticidade (P 1,2 · A 1 · B 0,9 · C 0,8).
+        </p>
+        <Passos
+          itens={[
+            <>Escolha a usina e o mês. A vibração vem sozinha da planilha de controle.</>,
+            <>
+              Lance as outras técnicas (termografia, óleo, ultrassom, análise elétrica) escolhendo a condição na célula. Técnica sem medição no mês
+              usa a última dos 3 meses anteriores (aparece entre parênteses).
+            </>,
+            <>Ajuste o tipo e a criticidade de cada equipamento na própria linha.</>,
+            <>
+              Em <b>Critérios e pesos</b>, o administrador muda o peso de cada técnica por tipo de equipamento e as faixas (Bom, Atenção, Crítico).
+            </>,
+          ]}
+        />
+        <p className="ajuda-dica">Os resultados ficam em VibDocs/saude/usina/AAAA-MM.json; os critérios em VibDocs/config/saude-criterios.json.</p>
+      </>
+    ),
+  },
+  {
+    id: 'portal',
+    titulo: 'Portal do cliente',
+    corpo: (
+      <p>
+        O <b>Portal do cliente</b> mostra o que o cliente vê: o índice de cada usina, a evolução dos últimos meses, os equipamentos em atenção ou
+        críticos com o diagnóstico, a recomendação e o prazo do GUT do último relatório emitido, e a lista de relatórios emitidos. Quem tem o
+        papel <b>Cliente (portal)</b> entra direto nele e só lê; o administrador escolhe as usinas de cada cliente em Usuários e acesso.
+      </p>
+    ),
+  },
+  {
+    id: 'demo',
+    titulo: 'Demonstração',
+    corpo: (
+      <p>
+        O endereço do VibDocs com <b>?demo</b> no fim abre uma demonstração completa com dados fictícios (3 usinas, 6 meses, relatórios, anomalias,
+        imagens, colegas online), tudo guardado só no navegador, sem SharePoint. A faixa no rodapé troca a conta (Administrador, Editor, Revisor,
+        Cliente) e <b>Recomeçar</b> apaga o que foi feito.
+      </p>
+    ),
+  },
+  {
     id: 'historico',
     titulo: 'Histórico preditivo',
     corpo: (
@@ -197,7 +246,7 @@ const SECOES: Secao[] = [
         <Passos
           itens={[
             <>
-              Menu da conta (bolinha com a inicial) › <b>Usuários e acesso</b>: aprove contas novas, escolha o papel (Administrador, Editor, Editor (revisor), Leitor)
+              Menu da conta (bolinha com a inicial) › <b>Usuários e acesso</b>: aprove contas novas, escolha o papel (Administrador, Editor, Editor (revisor), Leitor, Cliente)
               e as usinas de cada pessoa.
             </>,
             <>

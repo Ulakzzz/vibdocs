@@ -3,7 +3,7 @@
 // Com modelo, o .docx é carregado na aba Relatório e o Word sai preenchido dentro dele.
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const saida = process.argv[3] ?? 'teste-vibdocs.docx'
 const modelo = process.argv[4]
 

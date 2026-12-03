@@ -16,7 +16,7 @@ const nav = await chromium.launch({ channel: 'msedge' })
 const pg = await nav.newPage({ viewport: { width: 1440, height: 900 } })
 pg.on('pageerror', (e) => console.error('erro na página:', e.message))
 await pg.addInitScript(() => localStorage.setItem('vibdocs.tema', 'escuro'))
-await pg.goto('http://localhost:5173/?demo&hp=/scripts/fixtures/hp-teste/dados/')
+await pg.goto('http://localhost:5173/?demo=simples&hp=/scripts/fixtures/hp-teste/dados/')
 await pg.locator('.so-impressao .pagina').first().waitFor({ state: 'attached' })
 const n = {}
 const foto = async (id, k = 1) => {

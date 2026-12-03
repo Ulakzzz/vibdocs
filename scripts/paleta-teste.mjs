@@ -3,7 +3,7 @@
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const pasta = process.argv[3]
 if (pasta) await mkdir(`${pasta}/quadros`, { recursive: true })
 const nav = await chromium.launch({ channel: 'msedge' })

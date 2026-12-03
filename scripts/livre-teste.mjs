@@ -2,7 +2,7 @@
 // Uso: node scripts/livre-teste.mjs [url] [pasta-saida]
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const saida = process.argv[3] ?? '.'
 
 const navegador = await chromium.launch({ channel: 'msedge' })

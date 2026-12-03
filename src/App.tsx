@@ -15,6 +15,7 @@ import { IcAnomalia, IcEquipamentos, IcInicio, IcMais, IcPrevia, IcRelatorio } f
 import { Marca, Moldura } from './ui/Moldura'
 import { BotaoTema } from './ui/Tema'
 import {
+  eCliente,
   encerrarSessao,
   PAPEIS,
   podeEditar,
@@ -56,6 +57,10 @@ import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
 import { Cadastros } from './cadastros/Cadastros'
 import { BuscaRelatorios } from './relatorios/BuscaRelatorios'
 import { carregarTodas } from './lib/config'
+import { DEMO_COMPLETA, DEMO_SIMPLES } from './lib/modoDemo'
+import { CONTAS_DEMO, contaDemo, escolherContaDemo, iniciarSimulacao, prepararDemo, recomecarDemo, SENHA_DEMO } from './lib/demoPasta'
+import { TelaSaude } from './saude/TelaSaude'
+import { Portal } from './saude/Portal'
 import { useSinais } from './lib/useSinais'
 import { Rostos } from './ui/Rostos'
 import { SeloNuvem } from './ui/SeloNuvem'
@@ -112,6 +117,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usuario])
   const [sessaoVerificada, setSessaoVerificada] = useState(false)
+  const [preparandoDemo, setPreparandoDemo] = useState(DEMO_COMPLETA ? 'preparando…' : '')
+  // demonstração: colegas "online" e o eco da nuvem respondendo, como no SharePoint de verdade
+  useEffect(() => (DEMO_COMPLETA && raiz ? iniciarSimulacao(raiz) : undefined), [raiz])
+  // cliente entra no portal (e não vê o resto do site)
+  useEffect(() => {
+    if (eCliente(usuario?.papel)) setTela('portal')
+    else if (usuario) setTela((t) => (t === 'portal' ? 'inicio' : t))
+  }, [usuario])
   const [janela, setJanela] = useState<'perfil' | 'usuarios'>()
   // contas ativas, para escolher os técnicos do relatório (traz nome completo e selo)
   const [tecnicos, setTecnicos] = useState<PerfilTecnico[]>([])
@@ -166,7 +179,7 @@ export default function App() {
   const [rel, setRel] = useState<Relatorio>()
   const [aba, setAba] = useState<Aba>('equipamentos')
   // depois do login: página inicial (escolha da usina) e só então o editor
-  const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios' | 'ajuda'>('inicio')
+  const [tela, setTela] = useState<'inicio' | 'relatorio' | 'historico' | 'banco' | 'cadastros' | 'relatorios' | 'ajuda' | 'saude' | 'portal'>('inicio')
   // presença e selo da nuvem (pasta VibDocs/sinais)
   // página da usina (antes de abrir uma área): mostrada ao abrir a usina pelo início ou pelo botão "Visão da usina"
   const [verPainel, setVerPainel] = useState(false)
@@ -177,7 +190,7 @@ export default function App() {
       ? areaAberta
         ? `relatório ${areaAberta}`
         : `usina ${usina}`
-      : ({ inicio: 'início', historico: 'histórico', banco: 'banco de dados', cadastros: 'cadastros', relatorios: 'busca de relatórios', ajuda: 'ajuda' } as const)[tela]
+      : ({ inicio: 'início', historico: 'histórico', banco: 'banco de dados', cadastros: 'cadastros', relatorios: 'busca de relatórios', ajuda: 'ajuda', saude: 'saúde dos ativos', portal: 'portal do cliente' } as const)[tela]
   const sinais = useSinais({ raiz, usuario, usina: tela === 'relatorio' || tela === 'banco' ? usina : undefined, area: areaAberta || undefined, onde: ondeEstou })
   // quem mais (editor) está na mesma usina e área do relatório aberto
   const mesmaArea =
@@ -244,10 +257,20 @@ export default function App() {
   useEffect(() => {
     pastaLembrada().then(setLembrada)
     const q = new URLSearchParams(location.search)
-    if (q.has('demo')) {
+    if (DEMO_SIMPLES) {
       abrirDemo()
       if (q.has('inicio')) setTela('inicio')
     }
+    if (DEMO_COMPLETA)
+      prepararDemo(setPreparandoDemo)
+        .then((h) => {
+          setPreparandoDemo('')
+          setRaiz(h)
+        })
+        .catch((e) => {
+          setPreparandoDemo('')
+          setErro(`Não consegui montar a demonstração neste navegador: ${(e as Error).message}`)
+        })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -260,6 +283,15 @@ export default function App() {
       // Demonstração: só dados fictícios, sem conta real.
       setUsuario(USUARIO_DEMO)
       setSessaoVerificada(true)
+      return
+    }
+    if (DEMO_COMPLETA && raiz) {
+      // Demonstração completa: entra direto na conta fictícia escolhida na faixa do topo (ou na de administrador)
+      repo
+        .ler()
+        .then((l) => setUsuario(l.find((u) => u.id === contaDemo() && u.ativo && !u.pendente) ?? l[0]))
+        .catch(() => undefined)
+        .finally(() => setSessaoVerificada(true))
       return
     }
     retomarSessao(repo)
@@ -844,6 +876,7 @@ export default function App() {
     })
 
   // ---------- tela de entrada ----------
+  if (preparandoDemo) return <Carregando texto={`Montando a demonstração (dados fictícios, só neste navegador): ${preparandoDemo}`} />
   if (!raiz && !fonteManual) {
     return (
       <Moldura>
@@ -885,9 +918,9 @@ export default function App() {
               Importar planilhas
               <input type="file" accept=".xlsx" multiple className="sr-only" onChange={(e) => importarXlsx([...(e.target.files ?? [])])} />
             </label>
-            <button className={btnFantasma} onClick={abrirDemo}>
+            <a className={btnFantasma} href="?demo">
               Ver demonstração
-            </button>
+            </a>
           </div>
         </div>
         {erro && <p className="mt-6 rounded-[10px] bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
@@ -1006,18 +1039,66 @@ export default function App() {
     ['anomalias', 'Anomalias', IcAnomalia],
   ]
 
+  const cliente = eCliente(usuario?.papel)
+
   // ---------- editor + prévia ----------
   return (
     <>
+      {DEMO_COMPLETA && usuario && (
+        <FaixaDemo
+          conta={usuario.id}
+          trocar={(id) =>
+            executar(async () => {
+              if (rel && sujo.current) await salvar(rel)
+              escolherContaDemo(id)
+              const u = (await repo!.ler()).find((x) => x.id === id)
+              if (u) {
+                setRel(undefined)
+                setUsuario(u)
+                setTela(eCliente(u.papel) ? 'portal' : 'inicio')
+              }
+            })
+          }
+        />
+      )}
       <div className="tela flex h-full">
         {/* Trilho lateral */}
         <aside className="flex w-[4.25rem] shrink-0 flex-col items-center gap-2 bg-preto py-4">
           <div className="mb-4" title="VibDocs">
             <Marca tamanho={32} />
           </div>
+          {!cliente && (
           <button className="trilho-item" aria-current={tela === 'inicio' ? 'page' : undefined} title="Início" onClick={() => comTransicao(() => setTela('inicio'))}>
             <IcInicio />
           </button>
+          )}
+          <button
+            className="trilho-item"
+            aria-current={tela === 'portal' ? 'page' : undefined}
+            title="Portal do cliente (o que o cliente vê)"
+            aria-label="Portal do cliente"
+            onClick={() => comTransicao(() => setTela('portal'))}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="4" width="18" height="13" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+              <path d="M7 13l3-3 2 2 4-4" />
+            </svg>
+          </button>
+          {!cliente && (
+          <button
+            className="trilho-item"
+            aria-current={tela === 'saude' ? 'page' : undefined}
+            title="Saúde dos ativos (todas as técnicas, pesos e índice)"
+            aria-label="Saúde dos ativos"
+            onClick={() => comTransicao(() => setTela('saude'))}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z" />
+              <path d="M3.5 12h4l2-3 3 6 2-3h6" />
+            </svg>
+          </button>
+          )}
           {tela === 'relatorio' && abasTrilho.map(([id, nome, Icone]) => (
             <button key={id} className="trilho-item" aria-current={aba === id ? 'page' : undefined} title={nome} onClick={() => comTransicao(() => setAba(id))}>
               <Icone />
@@ -1028,6 +1109,8 @@ export default function App() {
               )}
             </button>
           ))}
+          {!cliente && (
+          <>
           <button
             className="trilho-item"
             aria-current={tela === 'relatorios' ? 'page' : undefined}
@@ -1091,6 +1174,8 @@ export default function App() {
           <button className="trilho-item" title="Novo relatório avulso (qualquer usina ou área, fora da planilha)" onClick={() => novoAvulso()}>
             <IcMais />
           </button>
+          </>
+          )}
           <div className="flex-1" />
           <button
             className="trilho-item"
@@ -1170,6 +1255,14 @@ export default function App() {
         ) : tela === 'banco' ? (
           <main className="min-w-0 flex-1 overflow-auto">
             <BancoVibracao raiz={raiz} linhas={linhas} usuario={usuario?.nome ?? ''} foco={focoBanco} usina={usina} />
+          </main>
+        ) : tela === 'saude' ? (
+          <main className="min-w-0 flex-1 overflow-auto">
+            <TelaSaude raiz={raiz} usinas={usinasLiberadas(USINAS)} editor={podeEditar(usuario?.papel)} admin={usuario?.papel === 'admin'} quem={analista} />
+          </main>
+        ) : tela === 'portal' ? (
+          <main className="min-w-0 flex-1 overflow-auto">
+            <Portal raiz={raiz} usinas={usinasLiberadas(USINAS)} nome={usuario?.nome ?? ''} abrir={continuar} />
           </main>
         ) : tela === 'historico' ? null : tela === 'ajuda' ? (
           <main className="min-w-0 flex-1 overflow-auto">
@@ -1465,5 +1558,37 @@ export default function App() {
         </div>
       )}
     </>
+  )
+}
+
+/** Faixa da demonstração: avisa que os dados são fictícios, troca a conta (papel) e recomeça do zero. */
+function FaixaDemo(p: { conta: string; trocar: (id: string) => void }) {
+  return (
+    <div className="faixa-demo" role="region" aria-label="Demonstração">
+      <b>Demonstração</b>
+      <span className="hidden md:inline">dados fictícios, só neste navegador; nada vai ao SharePoint.</span>
+      <label className="ml-auto flex items-center gap-2">
+        Ver como
+        <select value={p.conta} onChange={(e) => p.trocar(e.target.value)} aria-label="Ver a demonstração como">
+          {CONTAS_DEMO.filter((c) => !c.pendente).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome} — {PAPEIS[c.papel]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="hidden lg:inline" title="Para testar a tela de login (Sair da conta)">
+        senha das contas: <code>{SENHA_DEMO}</code>
+      </span>
+      <button
+        onClick={async () => {
+          if (!confirm('Apagar tudo o que foi feito na demonstração e começar de novo?')) return
+          await recomecarDemo()
+          location.reload()
+        }}
+      >
+        Recomeçar
+      </button>
+    </div>
   )
 }

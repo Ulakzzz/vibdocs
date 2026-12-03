@@ -2,7 +2,7 @@
 // Uso: node scripts/v2-lote4-teste.mjs [url]
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const nav = await chromium.launch({ channel: 'msedge' })
 const pg = await nav.newPage({ viewport: { width: 1440, height: 900 } })
 const erros = []

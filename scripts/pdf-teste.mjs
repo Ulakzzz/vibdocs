@@ -2,7 +2,7 @@
 // Uso: node scripts/pdf-teste.mjs [url] [saida.pdf] [modelo.docx]
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const saida = process.argv[3] ?? 'teste-vibdocs.pdf'
 const modelo = process.argv[4]
 

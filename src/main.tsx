@@ -1,3 +1,4 @@
+import './lib/modoDemo' // primeiro: na demonstração, troca o banco do navegador antes de qualquer leitura
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/archivo/wdth.css'

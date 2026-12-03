@@ -11,7 +11,7 @@ const ctx = await nav.newContext({ acceptDownloads: true, viewport: { width: 144
 const pg = await ctx.newPage()
 pg.on('pageerror', (e) => console.error('erro na página:', e.message))
 await pg.addInitScript(() => localStorage.setItem('vibdocs.tema', 'escuro'))
-await pg.goto('http://localhost:5173/?demo')
+await pg.goto('http://localhost:5173/?demo=simples')
 await pg.locator('.so-impressao .pagina').first().waitFor({ state: 'attached' })
 let n = 0
 const foto = async (k = 1) => {

@@ -9,8 +9,10 @@ import { gravarTexto, lerTexto, PASTA_VIBDOCS, subpasta } from './pasta'
 
 // Perfis do requisito: Administrador (tudo), Editor (cria e edita relatórios) e Leitor (só consulta).
 // "revisor" é o nome antigo do editor e continua valendo.
-export type Papel = 'admin' | 'tecnico' | 'leitor' | 'revisor'
-export const PAPEIS: Record<Papel, string> = { admin: 'Administrador', tecnico: 'Editor', leitor: 'Leitor', revisor: 'Editor (revisor)' }
+export type Papel = 'admin' | 'tecnico' | 'leitor' | 'revisor' | 'cliente'
+export const PAPEIS: Record<Papel, string> = { admin: 'Administrador', tecnico: 'Editor', leitor: 'Leitor', revisor: 'Editor (revisor)', cliente: 'Cliente (portal)' }
+/** Cliente: só o portal (saúde dos ativos, críticos e relatórios emitidos) das usinas liberadas para ele. */
+export const eCliente = (p?: Papel) => p === 'cliente'
 export const podeEditar = (p?: Papel) => p === 'admin' || p === 'tecnico' || p === 'revisor'
 
 /** Usinas liberadas para a pessoa; null = todas (administrador, ou nenhuma restrição gravada). */

@@ -7,7 +7,7 @@ const nav = await chromium.launch({ channel: 'msedge' })
 const pg = await nav.newPage()
 const erros = []
 pg.on('pageerror', (e) => erros.push(e.message))
-await pg.goto('http://localhost:5173/?demo')
+await pg.goto('http://localhost:5173/?demo=simples')
 await pg.evaluate(() => {
   const i = Object.assign(document.createElement('input'), { type: 'file', id: 'teste-mdb' })
   document.body.append(i)

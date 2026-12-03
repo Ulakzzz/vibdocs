@@ -1,7 +1,7 @@
 // Teste de ponta a ponta do lote 1 da v2 na demonstração. Uso: node scripts/v2-lote1-teste.mjs [url] [pasta-quadros]
 import { chromium } from 'playwright-core'
 
-const url = process.argv[2] ?? 'http://localhost:5173/?demo'
+const url = process.argv[2] ?? 'http://localhost:5173/?demo=simples'
 const pasta = process.argv[3]
 const nav = await chromium.launch({ channel: 'msedge' })
 const pg = await (await nav.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 1000 } })).newPage()
