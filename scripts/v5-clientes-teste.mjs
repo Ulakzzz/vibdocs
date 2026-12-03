@@ -87,7 +87,16 @@ const datas = await pg.locator('.tabela-historico tbody td:first-child').allInne
 const hoje = new Date()
 confere(datas.every((d) => new Date(d.split('/').reverse().join('-')) <= hoje), 'nenhum relatório com data futura')
 
-// 6. cliente da outra empresa só vê a fábrica dele no portal
+// 6. banco de vibração fictício: abre como um .mdb real, com vínculos, tendência e espectro
+await pg.locator('aside button[title^="Banco"]').click()
+await pg.getByRole('button', { name: /CAL › CAL \(DEMO\)/ }).click()
+await pg.getByText('Em alerta').waitFor({ timeout: 20000 })
+await pg.locator('main button', { hasText: 'BOMBA ALIMENTACAO CALDEIRA 1' }).first().click()
+await pg.getByText('FREQUÊNCIAS DE FALHA', { exact: false }).waitFor({ timeout: 20000 })
+confere(await pg.getByText(/alarme 7,10/).first().isVisible(), 'banco fictício: tendência com limites e espectro com cinemática')
+confere(/Vínculos TAG ↔ banco \(\d{2,}\)/.test(await pg.locator('main', { hasText: 'Vínculos TAG' }).innerText()), 'vínculos TAG ↔ máquina já prontos')
+
+// 7. cliente da outra empresa só vê a fábrica dele no portal
 await pg.locator('.faixa-demo select').selectOption('demo-fernanda')
 await pg.locator('.portal-cliente').waitFor({ timeout: 20000 })
 await pg.locator('.cartao-portal .medidor-saude').first().waitFor({ timeout: 30000 })

@@ -6,6 +6,9 @@
 import * as XLSX from 'xlsx'
 import { clear } from 'idb-keyval'
 import { CLIENTES_PADRAO, type CadastroClientes } from './clientes'
+import { gerarBancoDemo } from './omnitrend/bancoDemo'
+import { PASTA_BANCOS } from './omnitrend/cliente'
+import type { Vinculos } from './omnitrend/vinculos'
 import { definirConfigMemoria } from './config'
 import type { LinhaControle } from './controle'
 import type { Criticidade } from './gut'
@@ -18,7 +21,7 @@ import { CRITERIOS_PADRAO, tipoPorNome, type CriteriosSaude, type RegistroSaude,
 import { TEXTOS_PADRAO } from './textos'
 import { criarConta, repoPasta, type Papel, type Usuario } from './usuarios'
 
-const VERSAO = 6
+const VERSAO = 7
 const NOME_DIR = 'vibdocs-demo'
 export const SENHA_DEMO = 'demo1234'
 const MESES_PASTA = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -504,7 +507,21 @@ async function montar(raiz: FileSystemDirectoryHandle, mesAtualRef: string, prog
   av.anomalias['DEMO-SER-010'] = anomaliaDemo(av, 0, 1, 'PICADOR DE TORAS', '3', 5, img)
   await salvarNaPasta(raiz, av)
 
+  // bancos Omnitrend fictícios (um por área) e o vínculo TAG ↔ máquina já feito
+  const vinculos: Vinculos = {}
+  const meses12 = mesesAte(mesAtualRef, 12)
+  for (const [usina, areas] of Object.entries(AREAS))
+    for (const [ai, area] of areas.entries()) {
+      progresso(`banco de vibração ${usina} ${area.sigla}…`)
+      const equips = area.equipamentos.map((nome, i) => ({ tag: tagDe(area.sigla, i), nome, condicoes: [...Array(6).fill('1'), ...perfilDe(usina, ai, i)] }))
+      const { arquivo, maquinas } = gerarBancoDemo(area, equips, meses12, hojeISO())
+      const nome = `${area.sigla} (DEMO).mdb`
+      await gravarBlob(await subpasta(raiz, [PASTA_BANCOS, usina, area.sigla], true), nome, new Blob([arquivo]))
+      for (const m of maquinas) vinculos[m.tag] = { banco: `${usina}/${area.sigla}/${nome}`, no: m.no, caminho: m.caminho, descricao: m.caminho[1], automatico: true, por: 'demonstração', em: `${meses[0]}-01T12:00:00.000Z` }
+    }
+
   const cfg = await subpasta(raiz, [PASTA_VIBDOCS, 'config'], true)
+  await gravarTexto(cfg, 'vinculos-omnitrend.json', JSON.stringify({ versao: 1, atualizado: new Date().toISOString(), vinculos }, null, 1))
   await gravarTexto(cfg, 'clientes.json', JSON.stringify(CLIENTES_DEMO, null, 1))
   await gravarTexto(cfg, 'saude-criterios.json', JSON.stringify(criterios, null, 1))
   await gravarTexto(cfg, 'cadastro-equipamentos.json', JSON.stringify(cadastro, null, 1))

@@ -20,6 +20,7 @@ export type TipoBanco = 'principal' | 'copia' | 'backup' | 'modelo' | 'desativad
 
 export function tipoDoBanco(caminho: string, tamanho: number): TipoBanco {
   const c = caminho.toUpperCase()
+  if (/ \(DEMO\)\.MDB$/.test(c)) return 'principal' // banco fictício da demonstração (pequeno, mas é o principal da área)
   if (/(^|\/)BACKUP(\/|$)|BACKUP/.test(c)) return 'backup'
   if (/DESATIVAD|EM CONSTRU/.test(c)) return 'desativado'
   if (/MODELO|(^|\/)BASE\.MDB$|TEMPLATE/.test(c) || tamanho < 8e6) return 'modelo'

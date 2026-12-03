@@ -2,6 +2,7 @@
 import { Buffer } from './bufferGlobal'
 import MDBReader from 'mdb-reader'
 import { BancoOmnitrend } from './ler'
+import { leitorJson } from './leitorJson'
 
 let banco: BancoOmnitrend | undefined
 
@@ -12,7 +13,8 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
   try {
     if (p.tipo === 'abrir') {
       const buf = Buffer.from(await p.arquivo.arrayBuffer())
-      banco = new BancoOmnitrend(new MDBReader(buf) as never)
+      // "{" = banco fictício da demonstração (mesmas tabelas, em JSON)
+      banco = new BancoOmnitrend((buf[0] === 0x7b ? leitorJson(buf.toString('utf8')) : new MDBReader(buf)) as never)
       self.postMessage({ id: p.id, ok: banco.resumo })
     } else if (!banco) throw new Error('Banco não aberto.')
     else if (p.tipo === 'serie') self.postMessage({ id: p.id, ok: Object.fromEntries(p.jobs.map((j) => [j, banco!.serie(j)])) })

@@ -30,7 +30,7 @@ export function ultimaColetaDoBanco(tag: string): Date | undefined {
 }
 
 const data = (t?: number) => (t ? new Date(t * 1000).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–')
-const tam = (b: number) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`)
+const tam = (b: number) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} KB` : `${Math.round(b / 1e6)} MB`)
 const fmt = (v?: number) => (v === undefined ? '–' : v.toLocaleString('pt-BR', { maximumFractionDigits: v >= 10 ? 1 : 2 }))
 const corSit = { alarme: '#ff2a2a', alerta: '#ffc000', ok: '#00b050', sem: '#6b7280' }
 const estado = (t: TarefaOT) => {
