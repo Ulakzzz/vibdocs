@@ -1492,6 +1492,16 @@ export default function App() {
                 ))}
               </section>
 
+              {cliente ? (
+                // cliente: só a leitura do relatório (sem os painéis de edição)
+                <div className="leitor-cliente min-h-0 flex-1 p-5 pt-4">
+                  <div className="painel h-full overflow-auto bg-[var(--t-tela-previa)]">
+                    <AjustarLargura>
+                      <Previa r={rel} visual={visual} />
+                    </AjustarLargura>
+                  </div>
+                </div>
+              ) : (
               <Group orientation="horizontal" className="min-h-0 flex-1 p-5 pt-4">
                 <Panel defaultSize="52" minSize="30">
                   <div className="painel flex h-full flex-col overflow-hidden">
@@ -1574,6 +1584,7 @@ export default function App() {
                   </>
                 )}
               </Group>
+              )}
             </>
           )}
         </div>

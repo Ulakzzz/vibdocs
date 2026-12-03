@@ -97,8 +97,8 @@ await pg.locator('.relatorios-emitidos li button').first().waitFor({ timeout: 20
 const nEmit = await pg.locator('.relatorios-emitidos li button').count()
 confere(nEmit === 16, `Barreiro: 16 relatórios emitidos em 6 meses (${nEmit})`)
 await pg.locator('.relatorios-emitidos li button').first().click()
-await pg.getByRole('button', { name: /Emitido/ }).first().waitFor({ timeout: 20000 })
-confere(true, 'cliente abre o relatório emitido')
+await pg.locator('.leitor-cliente').waitFor({ timeout: 20000 })
+confere(!(await pg.locator('main textarea, main input[type="text"]').count()), 'cliente abre o relatório emitido só para leitura (sem campos de edição)')
 const lerAci = () =>
   pg.evaluate(async () => {
     const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('vibdocs-demo')

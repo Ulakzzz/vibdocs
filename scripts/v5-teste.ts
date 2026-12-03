@@ -6,6 +6,7 @@ import { leitorJson } from '../src/lib/omnitrend/leitorJson'
 import { BancoOmnitrend } from '../src/lib/omnitrend/ler'
 import { tipoDoBanco } from '../src/lib/omnitrend/cliente'
 import { abertos, montarFios } from '../src/lib/comentarios'
+import { vibracaoNoMes } from '../src/lib/saude'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -97,5 +98,15 @@ caso('comentários: fios com respostas em ordem, resolvido e arquivos estranhos 
   assert.equal(abertos(fios).length, 1)
   assert.equal(abertos(fios, 'DEMO-1').length, 1)
   assert.equal(abertos(fios, 'relatorio').length, 0)
+})
+caso('vibração no mês: janela de 4 meses de calendário, não de 4 planilhas', () => {
+  const h = { A: { '2026-01': '4', '2026-06': '1' }, B: { '2026-01': '4' }, C: { '2026-09': '3', '2026-10': 'X' } }
+  const meses = ['2026-01', '2026-06', '2026-09', '2026-10']
+  const v = vibracaoNoMes(h, '2026-10', meses)
+  assert.equal(v.A, undefined) // junho ficou fora (mais de 3 meses antes de outubro)
+  assert.equal(v.B, undefined) // janeiro: muito antigo, mesmo sendo uma das 4 últimas planilhas
+  assert.equal(v.C, '3') // outubro sem medição válida: vale setembro
+  assert.equal(vibracaoNoMes(h, '2026-06', meses).A, '1')
+  assert.equal(vibracaoNoMes({ D: { '2025-11': '2' } }, '2026-01', ['2025-11', '2026-01']).D, '2') // vira o ano
 })
 console.log(`${ok} casos ok`)

@@ -95,7 +95,7 @@ aceitar = true
 await conta('demo-diego')
 await pg.locator('.portal-cliente').waitFor({ timeout: 20000 })
 await pg.locator('.relatorios-emitidos li button').first().click()
-await pg.getByRole('button', { name: /Emitido/ }).first().waitFor({ timeout: 20000 })
+await pg.locator('.leitor-cliente').waitFor({ timeout: 20000 })
 confere(!(await pg.locator('.balao-comentarios').count()), 'cliente não vê comentários')
 
 confere(!erros.length, `sem erros na página ${erros.join(' | ')}`)

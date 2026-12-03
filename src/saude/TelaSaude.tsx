@@ -2,7 +2,7 @@
 // de cada técnica no mês (vibração vem da planilha; as outras são lançadas aqui), tipo e criticidade de cada TAG,
 // e os critérios (pesos por tipo de equipamento e faixas), que o administrador ajusta.
 import { useEffect, useMemo, useState } from 'react'
-import { lerConfig, salvarConfig, useConfig } from '../lib/config'
+import { carregarConfig, lerConfig, salvarConfig, useConfig } from '../lib/config'
 import { CRITICIDADE, type Criticidade } from '../lib/gut'
 import { mesCurto } from '../lib/historico'
 import { condicao, criteriosCompletos, CRITERIOS_PADRAO, lancarResultado, NOME_COND, NOME_FAIXA, TECNICAS, type Cond, type CriteriosSaude, type Faixa, type Tecnica } from '../lib/saude'
@@ -49,6 +49,14 @@ export function TelaSaude(p: { raiz?: FileSystemDirectoryHandle; usinas: string[
     )
 
   const salvarCriterios = (c: CriteriosSaude) => salvarConfig('saude-criterios', c).catch((e) => avisar(`Não consegui salvar: ${(e as Error).message}`, 'erro'))
+  /** pesos e faixas do editor: relê o arquivo antes (um colega pode ter mudado tipo/criticidade de TAGs) e só troca tipos e faixas */
+  const salvarPesos = async (novo: CriteriosSaude, base: CriteriosSaude) => {
+    const atual = criteriosCompletos((await carregarConfig<CriteriosSaude>('saude-criterios')) ?? lerConfig<CriteriosSaude>('saude-criterios'))
+    const mexeram = JSON.stringify({ t: atual.tipos, f: atual.faixas }) !== JSON.stringify({ t: base.tipos, f: base.faixas })
+    if (mexeram && !confirm('Outra pessoa mudou os pesos ou as faixas depois que você abriu. Gravar os seus por cima?')) return false
+    await salvarCriterios({ ...atual, tipos: novo.tipos, faixas: novo.faixas })
+    return true
+  }
   const mudarEquip = (tag: string, parte: { tipo?: string; criticidade?: Criticidade }) => {
     const atual = criteriosCompletos(lerConfig<CriteriosSaude>('saude-criterios'))
     void salvarCriterios({ ...atual, equipamentos: { ...atual.equipamentos, [tag]: { ...(atual.equipamentos[tag] ?? {}), ...parte } } })
@@ -101,7 +109,7 @@ export function TelaSaude(p: { raiz?: FileSystemDirectoryHandle; usinas: string[
         </span>
       </div>
 
-      {verCriterios && <Criterios c={criterios} admin={p.admin} salvar={salvarCriterios} />}
+      {verCriterios && <Criterios c={criterios} admin={p.admin} salvar={salvarPesos} />}
 
       {!dados || dados.usina !== usina || (!dados.d && !dados.erro) ? (
         <Carregando texto={`Lendo planilhas e resultados de ${usina}…`} />
@@ -265,10 +273,12 @@ function Moldura({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Criterios(p: { c: CriteriosSaude; admin: boolean; salvar: (c: CriteriosSaude) => void }) {
-  const [c, setC] = useState(p.c)
-  useEffect(() => setC(p.c), [p.c])
-  const mudou = JSON.stringify(c) !== JSON.stringify(p.c)
+function Criterios(p: { c: CriteriosSaude; admin: boolean; salvar: (c: CriteriosSaude, base: CriteriosSaude) => Promise<boolean> }) {
+  // edição em andamento não é apagada quando o arquivo muda (ex.: criticidade de uma TAG lançada na tabela)
+  const [ed, setEd] = useState<{ base: CriteriosSaude; c: CriteriosSaude }>()
+  const c = ed?.c ?? p.c
+  const setC = (n: CriteriosSaude) => setEd((x) => ({ base: x?.base ?? p.c, c: n }))
+  const mudou = !!ed && JSON.stringify({ t: ed.c.tipos, f: ed.c.faixas }) !== JSON.stringify({ t: ed.base.tipos, f: ed.base.faixas })
   const peso = (ti: number, t: Tecnica, v: string) =>
     setC({ ...c, tipos: c.tipos.map((x, i) => (i === ti ? { ...x, pesos: { ...x.pesos, [t]: Math.max(0, Number(v) || 0) } } : x)) })
   return (
@@ -281,7 +291,7 @@ function Criterios(p: { c: CriteriosSaude; admin: boolean; salvar: (c: Criterios
             <button className={btnMini} onClick={() => setC({ ...CRITERIOS_PADRAO, equipamentos: c.equipamentos })}>
               Voltar ao padrão
             </button>
-            <button className="bt bt-pri" disabled={!mudou} onClick={() => p.salvar(c)}>
+            <button className="bt bt-pri" disabled={!mudou} onClick={() => void p.salvar(c, ed!.base).then((ok) => ok && setEd(undefined))}>
               Salvar critérios
             </button>
           </span>

@@ -234,7 +234,11 @@ export function saudeDoMes(p: {
 
 /** Condição de vibração de cada TAG no mês: a do mês ou, se não foi medida, a última dos 3 meses anteriores. */
 export function vibracaoNoMes(historico: Record<string, Record<string, string>>, mesRef: string, meses: string[]): Record<string, string | undefined> {
-  const anteriores = meses.filter((m) => m <= mesRef).sort().reverse().slice(0, 4)
+  // janela de calendário: o mês e os 3 anteriores (um mês sem planilha não estica a janela para trás)
+  const [a, mm] = mesRef.split('-').map(Number)
+  const d = new Date(a, mm - 1 - 3, 1)
+  const desde = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const anteriores = meses.filter((m) => m <= mesRef && m >= desde).sort().reverse()
   const out: Record<string, string | undefined> = {}
   for (const [tag, porMes] of Object.entries(historico)) out[tag] = anteriores.map((m) => porMes[m]).find((x) => condicao(x))
   return out
