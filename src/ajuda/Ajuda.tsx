@@ -77,6 +77,11 @@ const SECOES: Secao[] = [
               antes).
             </>,
             <>
+              Imagem copiada (print do Omnitrend, foto)? Com a anomalia aberta, é só <b>Ctrl+V</b>. Em <b>Marcar</b>, desenhe seta, círculo,
+              retângulo ou um texto curto, em vermelho ou amarelo; clique numa marca para trocar a cor ou remover, e use <b>Desfazer</b>. As marcas
+              saem na prévia, no PDF e no Word, e dá para mudar depois: a imagem original nunca é alterada.
+            </>,
+            <>
               Na aba <b>Anomalias</b>, escolha o equipamento à esquerda. No topo aparece a <b>nota do equipamento</b>, se houver (o que a equipe já
               sabe dele). Use <b>+ Adicionar nota do equipamento</b> para registrar algo que o próximo técnico precisa saber.
             </>,
