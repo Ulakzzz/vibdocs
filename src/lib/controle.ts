@@ -1,9 +1,10 @@
 // Leitura das Planilhas de Controle (aba de vibração) direto do .xlsx, no navegador.
 import * as XLSX from 'xlsx'
 import { listar, PASTA_CONTROLE, subpasta } from './pasta'
+import { prefixosTag } from './clientes'
 
-export const USINAS = ['Barreiro', 'Jeceaba', 'Mineração'] as const
-export type Usina = (typeof USINAS)[number]
+/** Nome da unidade (usina, fábrica…): vem do cadastro de clientes (lib/clientes). */
+export type Usina = string
 
 export interface LinhaControle {
   plano?: string // Plano de manutenção (coluna do quadro do relatório)
@@ -140,6 +141,6 @@ export function lerXlsxVibracao(buf: ArrayBuffer, nomeArquivo: string): LinhaCon
 /** Sigla da área a partir do Local de instalação (regra do levantamento de áreas). */
 export function siglaArea(local: string): string {
   const p = local.split('-')
-  if (p[0] === 'VS01' || p[0] === 'VM52') return p[2] ?? p[1] ?? '?' // VS01-DWS-LAQ / VM52-ITM1-BRT
+  if (prefixosTag().includes(p[0].toUpperCase())) return p[2] ?? p[1] ?? '?' // VS01-DWS-LAQ / VM52-ITM1-BRT
   return p[1] ?? '?' // 7501-RKL-...
 }

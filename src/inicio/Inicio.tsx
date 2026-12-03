@@ -1,7 +1,8 @@
 // Página inicial depois do login (rolável): ondas com a saudação, escolha da usina, lembretes,
 // rascunhos recentes, calendário do mês, status das áreas e o que está em desenvolvimento.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { mesesDisponiveis, USINAS, type Usina } from '../lib/controle'
+import { clienteDe, todasUnidades, unidadeDe, unidadesComRotas, useClientes } from '../lib/clientes'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { mesesDisponiveis } from '../lib/controle'
 import { lembretes } from '../lib/gut'
 import { arquivoIcs, lembretesDoRelatorio } from '../lib/lembretesArquivo'
 import { mesCurto } from '../lib/historico'
@@ -15,11 +16,6 @@ import { usinaLiberada, usinasLiberadas } from '../lib/acesso'
 import type { Sinal } from '../lib/sinais'
 import { Rostos } from '../ui/Rostos'
 
-const DESCRICAO: Record<string, string> = {
-  Barreiro: 'Laminação, aciaria e utilidades. Código SIGLA-446V.',
-  Jeceaba: 'Rotas por TAG e posições. Código por área (ex.: UPS).',
-  Mineração: 'Áreas identificadas só pela sigla. Código VMN-446M.',
-}
 
 interface Resumo {
   ultimoMes?: string
@@ -149,6 +145,11 @@ export function Inicio(p: {
   const [resumos, setResumos] = useState<Record<string, Resumo>>({})
   const [recentes, setRecentes] = useState<Relatorio[]>()
   const mesRef = hojeISO().slice(0, 7)
+  const cad = useClientes()
+  const chaveUnidades = usinasLiberadas(unidadesComRotas(cad)).join('|')
+  const unidades = useMemo(() => (chaveUnidades ? chaveUnidades.split('|') : []), [chaveUnidades])
+  const variosClientes = cad.clientes.length > 1
+  const semRotas = todasUnidades(cad).find((u) => !u.rotas && usinaLiberada(u.nome))?.nome
 
   useEffect(() => {
     rascunhosRecentes(40)
@@ -159,8 +160,8 @@ export function Inicio(p: {
   useEffect(() => {
     if (!p.raiz) return
     let vivo = true
-    for (const u of usinasLiberadas(USINAS)) {
-      Promise.all([mesesDisponiveis(p.raiz, u as Usina).catch(() => ({}) as Record<string, string[]>), resumoUsina(p.raiz, u, mesRef)]).then(
+    for (const u of unidades) {
+      Promise.all([mesesDisponiveis(p.raiz, u).catch(() => ({}) as Record<string, string[]>), resumoUsina(p.raiz, u, mesRef)]).then(
         ([meses, r]) => {
           const anos = Object.keys(meses).sort()
           const ano = anos.at(-1)
@@ -172,7 +173,7 @@ export function Inicio(p: {
     return () => {
       vivo = false
     }
-  }, [p.raiz, mesRef])
+  }, [p.raiz, mesRef, unidades])
 
   const lista = recentes ?? []
   const lista2 = lista
@@ -230,7 +231,7 @@ export function Inicio(p: {
 
       {/* Usinas */}
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {usinasLiberadas(USINAS).map((u, i) => {
+        {unidades.map((u, i) => {
           const r = resumos[u]
           return (
             <div key={u} className="cartao-usina-caixa relative">
@@ -238,8 +239,9 @@ export function Inicio(p: {
               <span className="malha-cartao" aria-hidden />
               <span className="relative flex items-start justify-between gap-3">
                 <span>
+                  {variosClientes && <span className="block text-xs font-semibold uppercase tracking-wide text-cinza">{clienteDe(u, cad)}</span>}
                   <span className="titulo block text-2xl">{u}</span>
-                  <span className="mt-1 block text-sm text-cinza">{DESCRICAO[u]}</span>
+                  <span className="mt-1 block text-sm text-cinza">{unidadeDe(u, cad)?.descricao}</span>
                 </span>
                 <span className="seta-cartao" aria-hidden>
                   →
@@ -390,8 +392,8 @@ export function Inicio(p: {
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <button className={btnFantasma} onClick={() => p.avulso('Florestal')}>
-              Relatório avulso (Florestal ou outra área)
+            <button className={btnFantasma} onClick={() => p.avulso(semRotas ?? unidades[0] ?? '')}>
+              Relatório avulso ({semRotas ? `${semRotas} ou outra área` : 'qualquer área'})
             </button>
           </div>
         </section>

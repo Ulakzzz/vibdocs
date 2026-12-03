@@ -1,5 +1,6 @@
 // Página "Banco de vibração": abre os bancos Omnitrend da pasta do SharePoint, mostra a árvore de máquinas,
 // tendência dos globais com alarmes, espectros, e liga cada máquina a uma TAG da planilha (vínculo permanente).
+import { unidadesComRotas } from '../lib/clientes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { enviarAoRelatorio, graficoParaImagem } from './exportarGrafico'
 import type { LinhaControle } from '../lib/controle'
@@ -60,7 +61,7 @@ export function BancoVibracao({
   usina?: string
 }) {
   const [arquivos, setArquivos] = useState<ArquivoBanco[]>()
-  const [usinaBancos, setUsinaBancos] = useState(usina || 'Barreiro')
+  const [usinaBancos, setUsinaBancos] = useState(usina || unidadesComRotas()[0] || '')
   const [todosBancos, setTodosBancos] = useState(false)
   // só as máquinas coletadas no último mês (30 dias até a coleta mais recente do banco)
   const [soMes, setSoMes] = useState(false)

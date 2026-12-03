@@ -1,5 +1,6 @@
 // Tela "Relatórios": busca rápida por cliente/usina, área, data ou equipamento, histórico de um equipamento
 // em todos os relatórios e a tabela em Excel com o resumo das análises (data, status, situação, recomendação, autor).
+import { nomesUnidades } from '../lib/clientes'
 import { useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { CONDICOES } from '../lib/condicao'
@@ -8,7 +9,7 @@ import { useConfig } from '../lib/config'
 import type { CriteriosGut } from '../lib/gutCriterios'
 import { mesCurto } from '../lib/historico'
 import { rascunhosDaPasta, rascunhosRecentes } from '../lib/rascunho'
-import { equipamentosAnomalia, juntar, STATUS_RELATORIO, USINAS_RELATORIO, type Relatorio } from '../lib/relatorio'
+import { equipamentosAnomalia, juntar, STATUS_RELATORIO, type Relatorio } from '../lib/relatorio'
 import { btn, btnPri } from '../editor/campos'
 import { Carregando } from '../ui/Contador'
 import { Seletor } from '../ui/Seletor'
@@ -145,8 +146,8 @@ export function BuscaRelatorios({ raiz, abrir }: { raiz?: FileSystemDirectoryHan
         </button>
       </header>
       <div className="mt-6 flex flex-wrap items-end gap-3">
-        <input className="campo min-w-72 flex-1" placeholder="Ex.: Jeceaba AJU, VS01-DWS-AJU-180, BOMBA, nov/26…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar relatórios" />
-        <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={[{ valor: '', rotulo: 'Todas as usinas' }, ...usinasLiberadas(USINAS_RELATORIO).map((u) => ({ valor: u, rotulo: u }))]} />
+        <input className="campo min-w-72 flex-1" placeholder="Ex.: unidade e área, TAG, BOMBA, nov/26…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar relatórios" />
+        <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={[{ valor: '', rotulo: 'Todas as usinas' }, ...usinasLiberadas(nomesUnidades()).map((u) => ({ valor: u, rotulo: u }))]} />
         <label className="text-xs text-cinza">
           de
           <input type="date" className="campo w-auto" value={de} onChange={(e) => setDe(e.target.value)} />

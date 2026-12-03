@@ -6,6 +6,7 @@ import { itemCadastro } from './cadastro'
 import { conclusaoDesejada, gutPrincipal } from './gut'
 import type { CriteriosGut } from './gutCriterios'
 import { siglaArea, type LinhaControle } from './controle'
+import { cadastroClientes, clienteDe, padraoCodigo, prefixosTag, unidadeDe } from './clientes'
 import { mesCurto, mesesDoQuadro, reincidenteDesde, type Execucao, type Historico } from './historico'
 
 /** Dados do técnico usados no relatório (vindos do perfil). */
@@ -23,8 +24,6 @@ export const STATUS_RELATORIO: Record<StatusRelatorio, { nome: string; cor: stri
   revisao: { nome: 'Em revisão', cor: '#38bdf8' },
   emitido: { nome: 'Emitido', cor: '#a3e635' },
 }
-
-export const USINAS_RELATORIO = ['Barreiro', 'Jeceaba', 'Mineração', 'Florestal'] as const
 
 export interface EquipRel {
   local: string // Local de instalação (TAG SAP)
@@ -178,37 +177,43 @@ export const TODAS_CONDICOES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10
 export const PADRAO_QUADRO = TODAS_CONDICOES.filter((c) => c !== 'X' && c !== 'R')
 export const PADRAO_ANOMALIA = ['2', '3', '4']
 
-/** Regras de um contrato (cliente): padrão do código e cidade por usina. "*" vale para as usinas sem regra própria.
- *  Marcadores do padrão: {SIGLA} (área), {SETOR} (UTI/UPS/DWS em Jeceaba), {AAMM}, {NN} (sequência no mês). */
+/** Regras de um contrato (cliente): padrão do código e cidade por unidade. "*" vale para as unidades sem regra própria.
+ *  Marcadores do padrão: {SIGLA} (área), {SETOR} (setor da TAG, ex.: UTI/UPS/DWS), {AAMM}, {NN} (sequência no mês).
+ *  Vêm do cadastro de clientes (Cadastros → Clientes e unidades); a config antiga "contratos", se existir, ainda vale. */
 export interface RegrasContrato {
   codigo: Record<string, string>
   cidade: Record<string, string>
-  /** a sequência conta por setor (Jeceaba) em vez de por usina */
+  /** unidades em que a sequência conta por setor em vez de pela unidade */
   sequenciaPorSetor?: string[]
 }
-export const CONTRATO_PADRAO = 'Vallourec'
-const REGRAS_VALLOUREC: RegrasContrato = {
-  codigo: { Mineração: 'VMN-446M{AAMM}{NN}', Barreiro: '{SIGLA}-446V{AAMM}{NN}', Jeceaba: '{SETOR}{AAMM}{NN}', '*': '{SIGLA}-446V{AAMM}{NN}' },
-  cidade: { Mineração: 'Brumadinho', Barreiro: 'Belo Horizonte', Jeceaba: 'Jeceaba', Florestal: '' },
-  sequenciaPorSetor: ['Jeceaba'],
+/** Regras do contrato montadas a partir do cadastro de clientes. Sem contrato: o cliente da unidade. */
+export function regrasContrato(contrato?: string): RegrasContrato {
+  const cad = cadastroClientes()
+  const nome = contrato || cad.clientes[0]?.nome || 'Vallourec'
+  const cfg = lerConfig<Record<string, RegrasContrato>>('contratos')?.[nome]
+  if (cfg) return cfg
+  const cl = cad.clientes.find((c) => c.nome === nome)
+  const us = cl?.unidades ?? []
+  return {
+    codigo: { ...Object.fromEntries(us.map((u) => [u.nome, padraoCodigo(u.nome, cad)])), '*': cl?.codigo || '{SIGLA}-{AAMM}{NN}' },
+    cidade: Object.fromEntries(us.map((u) => [u.nome, u.cidade ?? ''])),
+    sequenciaPorSetor: us.filter((u) => u.sequenciaPorSetor).map((u) => u.nome),
+  }
 }
-/** Regras do contrato: as de Cadastros (config "contratos") ou as da Vallourec. */
-export function regrasContrato(contrato = CONTRATO_PADRAO): RegrasContrato {
-  const cfg = lerConfig<Record<string, RegrasContrato>>('contratos')?.[contrato]
-  return cfg ?? REGRAS_VALLOUREC
-}
+/** A sequência do mês dessa unidade conta por setor da TAG? */
+export const sequenciaPorSetor = (usina: string) => !!unidadeDe(usina)?.sequenciaPorSetor || !!regrasContrato(clienteDe(usina)).sequenciaPorSetor?.includes(usina)
 
-/** Setor da TAG (Jeceaba: VS01-DWS-AJU-… → DWS; UTI/UPS idem). */
+/** Setor da TAG nos clientes com prefixo de TAG (ex.: VS01-DWS-AJU-… → DWS). */
 export const setorDaTag = (tag: string) => {
   const p = tag.toUpperCase().split('-')
-  return p[0] === 'VS01' || p[0] === 'VM52' ? (p[1] ?? '') : ''
+  return prefixosTag().includes(p[0]) ? (p[1] ?? '') : ''
 }
 
 /** Código do relatório pelo padrão do contrato (ex.: LAA-446V261101, VMN-446M261101, DWS261102). */
-export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequencia: number, setor = '', contrato = CONTRATO_PADRAO) {
+export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequencia: number, setor = '', contrato = clienteDe(usina)) {
   const [aaaa, mm] = mesRef.split('-')
   const r = regrasContrato(contrato)
-  const padrao = r.codigo[usina] ?? r.codigo['*'] ?? '{SIGLA}-446V{AAMM}{NN}'
+  const padrao = r.codigo[usina] ?? r.codigo['*'] ?? '{SIGLA}-{AAMM}{NN}'
   return padrao
     .replace('{SIGLA}', sigla || 'XXX')
     .replace('{SETOR}', setor || sigla || 'XXX')
@@ -216,7 +221,7 @@ export function gerarCodigo(usina: string, sigla: string, mesRef: string, sequen
     .replace('{NN}', String(sequencia).padStart(2, '0'))
 }
 
-export const cidadePadrao = (usina: string, contrato = CONTRATO_PADRAO) => regrasContrato(contrato).cidade[usina] ?? ''
+export const cidadePadrao = (usina: string, contrato = clienteDe(usina)) => regrasContrato(contrato).cidade[usina] ?? ''
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
@@ -297,7 +302,7 @@ export function novoRelatorio(p: {
     areaTitulo: p.sigla,
     mesReferencia: p.mesReferencia,
     sequencia: p.sequencia,
-    contrato: CONTRATO_PADRAO,
+    contrato: clienteDe(p.usina),
     setor,
     codigo: gerarCodigo(p.usina, p.sigla, p.mesReferencia, p.sequencia, setor),
     codigoManual: false,
@@ -412,17 +417,17 @@ export interface NomesStatus {
   pre: string
 }
 export function rotulosUsina(usina: string) {
-  const min = usina === 'Mineração'
+  const un = unidadeDe(usina)
   const cfg = lerConfig<{ padrao?: Partial<NomesStatus>; porUsina?: Record<string, Partial<NomesStatus>> }>('status-nomes')
   const n = { ...cfg?.padrao, ...cfg?.porUsina?.[usina] }
   return {
-    data: min ? 'Data' : 'Data da coleta',
-    severidades: [n.alarme || 'Alarme', n.alerta || 'Alerta', n.pre || (min ? 'Monitoramento' : 'Pré-Alerta')] as readonly [string, string, string],
+    data: un?.rotuloData || 'Data da coleta',
+    severidades: [n.alarme || 'Alarme', n.alerta || 'Alerta', n.pre || un?.nomePre || 'Pré-Alerta'] as readonly [string, string, string],
   }
 }
 
-/** Localização padrão da página de anomalia: em Jeceaba é o Local de instalação; nas demais, o nome da área. */
-export const localizacaoPadrao = (r: Relatorio, e: EquipRel) => itemCadastro(e.local)?.localizacao || (r.usina === 'Jeceaba' ? e.local : r.areaTitulo || r.sigla)
+/** Localização padrão da página de anomalia: o Local de instalação nas unidades marcadas assim (ex.: Jeceaba); nas demais, o nome da área. */
+export const localizacaoPadrao = (r: Relatorio, e: EquipRel) => itemCadastro(e.local)?.localizacao || (unidadeDe(r.usina)?.localizacaoPorTag ? e.local : r.areaTitulo || r.sigla)
 
 /** Anomalias do relatório por tipo de falha (modo do GUT; senão a falha do texto padrão da 1ª parte). */
 export function tiposDeFalha(r: Relatorio): { nome: string; n: number }[] {

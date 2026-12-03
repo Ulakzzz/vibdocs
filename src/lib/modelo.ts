@@ -1,6 +1,7 @@
 // Onde fica o modelo .docx do relatório: na pasta do SharePoint (VibDocs/config) quando conectada,
 // e sempre uma cópia neste navegador. Pode haver um modelo por usina (modelo-relatorio-Jeceaba.docx)
 // além do geral (modelo-relatorio.docx).
+import { clienteDe } from './clientes'
 import { get, set } from 'idb-keyval'
 import { PASTA_VIBDOCS, subpasta } from './pasta'
 
@@ -26,7 +27,7 @@ async function daPasta(raiz: FileSystemDirectoryHandle, usina?: string): Promise
 
 /** Modelo a usar no relatório, do mais específico ao geral: contrato+usina, contrato, usina, geral (pasta antes do navegador).
  *  Outros contratos (clientes) podem ter o próprio modelo: modelo-relatorio-<Contrato>.docx ou -<Contrato>-<Usina>.docx. */
-export async function obterModelo(raiz: FileSystemDirectoryHandle | undefined, usina: string, contrato = 'Vallourec'): Promise<Modelo | undefined> {
+export async function obterModelo(raiz: FileSystemDirectoryHandle | undefined, usina: string, contrato = clienteDe(usina)): Promise<Modelo | undefined> {
   for (const u of [`${contrato}-${usina}`, contrato, usina, undefined]) {
     const m = (raiz && (await daPasta(raiz, u))) || (await get<Modelo>(chave(u)))
     if (m) return m.origem === 'pasta' ? m : { ...m, origem: 'navegador' }

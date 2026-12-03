@@ -1,5 +1,6 @@
 // Gráficos de barras (com linha de índice opcional) em SVG puro, no estilo do modelo VMN.
 // O mesmo SVG é usado na prévia/PDF e convertido em PNG para o Word.
+import { unidadeDe } from '../lib/clientes'
 import { mesCurto } from '../lib/historico'
 import type { Indicadores } from '../lib/indicadores'
 
@@ -127,8 +128,8 @@ export async function svgParaPng(svg: string, escala = 2, l = LARGURA, a = ALTUR
 /** Os três gráficos do relatório, na ordem do modelo VMN. */
 export function graficosDoRelatorio(ind: Indicadores, usina = '') {
   const rot = ind.meses.map(mesCurto)
-  // Jeceaba fala em "posições" (planejadas/executadas/indisponíveis); as demais, em "ordens"
-  const jec = usina === 'Jeceaba'
+  // algumas unidades (ex.: Jeceaba) falam em "posições" (planejadas/executadas/indisponíveis); as demais, em "ordens"
+  const jec = unidadeDe(usina)?.termoExecucao === 'posições'
   return {
     execucao: svgGrafico({
       titulo: jec ? 'Índice de execução' : 'Índice de execução (ORDENS)',

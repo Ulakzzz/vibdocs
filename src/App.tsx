@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { clienteDe, unidadesComRotas, useClientes } from './lib/clientes'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { GerenciarUsuarios, MeuPerfil } from './auth/Contas'
 import { TelaLogin } from './auth/TelaLogin'
@@ -35,7 +36,6 @@ import {
   localizarPlanilha,
   mesesDisponiveis,
   siglaArea,
-  USINAS,
   type LinhaControle,
 } from './lib/controle'
 import { historicoDemo, linhasDemo } from './lib/demo'
@@ -44,7 +44,7 @@ import { escolherPasta, esquecerPasta, navegadorSuportado, pastaLembrada, recone
 import { guardarModelo, obterModelo, visualDoModelo, type VisualModelo } from './lib/modelo'
 import { rascunhosRecentes } from './lib/rascunho'
 import { lerDaPasta, lerLocal, maisRecente, proximaSequencia, salvarEmitido, salvarLocal, salvarNaPasta } from './lib/rascunho'
-import { anomaliaDe, aplicarHistorico, artDaUsina, paginaPreenchida, type PerfilTecnico, equipamentosAnomalia, hojeISO, mesmoHistorico, normalizar, novoRelatorio, regrasContrato, setorDaTag, STATUS_RELATORIO, type StatusRelatorio, type EquipRel, type ImagemRef, type Relatorio, type Slot } from './lib/relatorio'
+import { anomaliaDe, aplicarHistorico, artDaUsina, paginaPreenchida, type PerfilTecnico, equipamentosAnomalia, hojeISO, mesmoHistorico, normalizar, novoRelatorio, sequenciaPorSetor as contaPorSetor, setorDaTag, STATUS_RELATORIO, type StatusRelatorio, type EquipRel, type ImagemRef, type Relatorio, type Slot } from './lib/relatorio'
 import { guardarImagem } from './lib/imagens'
 import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
@@ -95,7 +95,8 @@ export default function App() {
   const [erro, setErro] = useState('')
 
   // ---------- seleção ----------
-  const [usina, setUsina] = useState<string>('Mineração')
+  const cad = useClientes()
+  const [usina, setUsina] = useState<string>(() => unidadesComRotas()[0] ?? '')
   const [meses, setMeses] = useState<Record<string, string[]>>({})
   const [mes, setMes] = useState('') // "AAAA/MM-Mês" (pasta do SharePoint)
   const [linhas, setLinhas] = useState<LinhaControle[]>([])
@@ -112,11 +113,11 @@ export default function App() {
   const [usuario, setUsuario] = useState<Usuario>()
   definirUsuarioAcesso(usuario) // usinas liberadas para quem entrou (todas as telas leem daqui)
   // mesma lista enquanto o acesso não muda (portal e saúde recarregam tudo quando a lista muda)
-  const chaveUsinas = usinasLiberadas(USINAS).join('|')
+  const chaveUsinas = usinasLiberadas(unidadesComRotas(cad)).join('|')
   const minhasUsinas = useMemo(() => (chaveUsinas ? chaveUsinas.split('|') : []), [chaveUsinas])
   useEffect(() => {
     // quem só tem outras usinas não começa numa usina fechada para ele
-    if (usuario && !usinaLiberada(usina)) setUsina(usinasLiberadas(USINAS)[0] ?? usina)
+    if (usuario && !usinaLiberada(usina)) setUsina(usinasLiberadas(unidadesComRotas(cad))[0] ?? usina)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usuario])
   const [sessaoVerificada, setSessaoVerificada] = useState(false)
@@ -332,7 +333,7 @@ export default function App() {
     let cancelado = false
     setHist(undefined)
     setCarregandoHist('lendo histórico…')
-    carregarHistoricoPasta(raiz, usina as (typeof USINAS)[number], (f, t) => !cancelado && setCarregandoHist(`histórico ${f}/${t}`))
+    carregarHistoricoPasta(raiz, usina, (f, t) => !cancelado && setCarregandoHist(`histórico ${f}/${t}`))
       .then(({ historico, execucao, meses: ms, falhas }) => {
         if (cancelado) return
         setHist({ historico, execucao, fonte: `${ms.length} planilhas de controle de ${usina}` })
@@ -356,7 +357,7 @@ export default function App() {
   useEffect(() => {
     if (!raiz || tela !== 'relatorio') return
     executar(async () => {
-      const m = await mesesDisponiveis(raiz, usina as (typeof USINAS)[number]).catch((e) => {
+      const m = await mesesDisponiveis(raiz, usina).catch((e) => {
         setMeses({}) // usina sem pasta de planilhas: sem mês (não fica o mês da usina anterior)
         setMes('')
         throw e
@@ -380,7 +381,7 @@ export default function App() {
     const chave = `${usina}|${mes}`
     executar(async () => {
       const [ano, mesPasta] = mes.split('/')
-      const l = await lerAbaVibracao(await localizarPlanilha(raiz, usina as (typeof USINAS)[number], ano, mesPasta)).catch((e) => {
+      const l = await lerAbaVibracao(await localizarPlanilha(raiz, usina, ano, mesPasta)).catch((e) => {
         setLinhasDe({ chave, falhou: true })
         throw e
       })
@@ -517,9 +518,9 @@ export default function App() {
       const pasta = raiz ? await lerDaPasta(raiz, usina, mesRef, sigla) : undefined
       let r = maisRecente(local, pasta)
       if (!r) {
-        const setor = usina === 'Jeceaba' ? (linhas.map((l) => setorDaTag(l.local)).find((s, _, a) => s && a.length) ?? '') : ''
+        const setor = contaPorSetor(usina) ? (linhas.map((l) => setorDaTag(l.local)).find((s, _, a) => s && a.length) ?? '') : ''
         const setorDaSigla = linhas.filter((l) => siglaArea(l.local) === sigla).map((l) => setorDaTag(l.local)).find(Boolean) ?? setor
-        const seq = raiz ? await proximaSequencia(raiz, usina, mesRef, regrasContrato().sequenciaPorSetor?.includes(usina) ? setorDaSigla : undefined) : 1
+        const seq = raiz ? await proximaSequencia(raiz, usina, mesRef, contaPorSetor(usina) ? setorDaSigla : undefined) : 1
         r = novoRelatorio({ usina, sigla, mesReferencia: mesRef, sequencia: seq, analista, perfil: perfilTecnico, linhas, art: artDaUsina(usina) })
       } else {
         // Rascunho salvo antes de existirem os campos "executado" e "plano": completa pela planilha do mês.
@@ -731,7 +732,7 @@ export default function App() {
       const [ano, mesPasta] = mes.split('/')
       if (`${ano}-${mesPasta.slice(0, 2)}` !== rel.mesReferencia) return
       const aba = linhas.find((l) => l.local === e.local)?.aba ?? 'Análise de Vibração'
-      const u = usina as (typeof USINAS)[number]
+      const u = usina
       filaPlanilha.current = filaPlanilha.current.then(async () => {
         try {
           const info = await localizarPlanilha(raiz, u, ano, mesPasta)
@@ -842,7 +843,7 @@ export default function App() {
   useEffect(() => {
     if (!usinaRel) return
     let vivo = true
-    obterModelo(raiz, usinaRel, rel?.contrato || 'Vallourec')
+    obterModelo(raiz, usinaRel, rel?.contrato || clienteDe(usinaRel))
       .then((m) => (m ? visualDoModelo(m) : undefined))
       .then((v) => vivo && setVisual(v))
       .catch(() => vivo && setVisual(undefined))
@@ -870,7 +871,7 @@ export default function App() {
   const exportarWord = (semModelo = false) =>
     executar(async () => {
       if (!rel) return
-      if (!semModelo && !(await obterModelo(raiz, rel.usina, rel.contrato || 'Vallourec'))) {
+      if (!semModelo && !(await obterModelo(raiz, rel.usina, rel.contrato || clienteDe(rel.usina)))) {
         setPedirModelo(true)
         return
       }
@@ -879,7 +880,7 @@ export default function App() {
       setAviso('')
       try {
         const { gerarWord, nomeArquivo } = await import('./lib/word') // carregado só quando usado
-        const modelo = await obterModelo(raiz, rel.usina, rel.contrato || 'Vallourec')
+        const modelo = await obterModelo(raiz, rel.usina, rel.contrato || clienteDe(rel.usina))
         const blob = modelo ? await (await import('./lib/modeloWord')).gerarWordDoModelo(rel, modelo.dados) : await gerarWord(rel)
         const nome = nomeArquivo(rel, 'docx')
         baixar(blob, nome)
@@ -928,7 +929,7 @@ export default function App() {
           <h3 className="text-sm font-semibold">Sem a pasta sincronizada</h3>
           <p className="mt-1 text-xs text-cinza">Importe uma ou várias planilhas: a mais recente vira o mês do relatório e as outras, histórico.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={usinasLiberadas(USINAS).map((u) => ({ valor: u, rotulo: u }))} />
+            <Seletor classe="seletor-campo" rotulo="Usina" valor={usina} mudar={setUsina} opcoes={usinasLiberadas(unidadesComRotas(cad)).map((u) => ({ valor: u, rotulo: u }))} />
             <label className={btn}>
               Importar planilhas
               <input type="file" accept=".xlsx" multiple className="sr-only" onChange={(e) => importarXlsx([...(e.target.files ?? [])])} />
@@ -1021,7 +1022,7 @@ export default function App() {
         ] as ItemPaleta[])
       : []),
     { id: 'a-avulso', grupo: 'Ações', rotulo: 'Novo relatório avulso', detalhe: usina, fazer: () => novoAvulso() },
-    ...usinasLiberadas(USINAS).map((u) => ({ id: `u-${u}`, grupo: 'Usinas', rotulo: u, detalhe: 'abrir usina', fazer: () => abrirUsina(u) })),
+    ...usinasLiberadas(unidadesComRotas(cad)).map((u) => ({ id: `u-${u}`, grupo: 'Usinas', rotulo: u, detalhe: 'abrir usina', fazer: () => abrirUsina(u) })),
     ...(tela === 'relatorio'
       ? siglas.map(([sg, n]) => ({
           id: `s-${sg}`,
@@ -1302,7 +1303,7 @@ export default function App() {
           <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-linha bg-superficie px-5 py-3">
             {!rel?.avulso ? (
               <nav className="caminho flex items-center gap-1 text-sm" aria-label="Relatório aberto">
-                <Seletor rotulo="Usina" valor={usina} mudar={setUsina} desabilitado={!raiz} opcoes={usinasLiberadas(USINAS).map((u) => ({ valor: u, rotulo: u }))} />
+                <Seletor rotulo="Usina" valor={usina} mudar={setUsina} desabilitado={!raiz} opcoes={usinasLiberadas(unidadesComRotas(cad)).map((u) => ({ valor: u, rotulo: u }))} />
                 <span className="text-[#c9c9c4]">/</span>
                 {raiz ? (
                   <Seletor

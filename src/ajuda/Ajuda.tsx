@@ -250,6 +250,12 @@ const SECOES: Secao[] = [
               e as usinas de cada pessoa.
             </>,
             <>
+              <b>Cadastros › Clientes e unidades</b>: cada empresa atendida (contrato) com as suas unidades. Por unidade: se tem rotas mensais, cidade,
+              padrão do código do relatório (<code>{'{SIGLA}'}</code>, <code>{'{SETOR}'}</code>, <code>{'{AAMM}'}</code>, <code>{'{NN}'}</code>), nome do 3º nível do farol e
+              regras da TAG. O nome da unidade é o nome da pasta no SharePoint; o do cliente escolhe o modelo do Word
+              (<code>modelo-relatorio-&lt;Cliente&gt;.docx</code>). Sem cadastro, vale o contrato Vallourec.
+            </>,
+            <>
               <b>Cadastros</b>: critérios do GUT, textos padrão, nomes do farol, textos do relatório, equipamentos (nome, localização, foto e nota),
               avisos no Teams e fluxos.
             </>,

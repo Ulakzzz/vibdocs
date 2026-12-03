@@ -1,4 +1,5 @@
 // Editor das páginas de anomalia: cabeçalho, eixos (texto padrão + texto do técnico) e imagens.
+import { unidadeDe } from '../lib/clientes'
 import { useEffect, useRef, useState } from 'react'
 import { PainelGut } from './PainelGut'
 import { SeletorCondicao } from './PainelEquipamentos'
@@ -224,7 +225,7 @@ function EditorAnomalia({
       <NotaEquipamento tag={e.local} autor={autor} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Campo rotulo="Localização" dica={r.usina === 'Jeceaba' ? 'Automático: Local de instalação.' : 'Automático: nome da área.'}>
+        <Campo rotulo="Localização" dica={unidadeDe(r.usina)?.localizacaoPorTag ? 'Automático: Local de instalação.' : 'Automático: nome da área.'}>
           <Texto valor={a.localizacao ?? ''} placeholder={localizacaoPadrao(r, e)} mudar={(v) => mudar((an) => ({ ...an, localizacao: v }))} />
         </Campo>
         <Campo rotulo="Equipamento (como aparece no relatório)">

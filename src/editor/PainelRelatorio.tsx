@@ -1,4 +1,5 @@
 // Dados gerais do relatório (automáticos, mas editáveis) e escolha das condições que entram nele.
+import { clienteDe, nomesUnidades, padraoCodigo, useClientes } from '../lib/clientes'
 import { CONDICOES } from '../lib/condicao'
 import {
   gerarCodigo,
@@ -8,7 +9,6 @@ import {
   PADRAO_ANOMALIA,
   PADRAO_QUADRO,
   TODAS_CONDICOES,
-  USINAS_RELATORIO,
   type PerfilTecnico,
   type Relatorio,
 } from '../lib/relatorio'
@@ -109,6 +109,7 @@ export function PainelRelatorio({
   raiz?: FileSystemDirectoryHandle
 }) {
   const set = <K extends keyof Relatorio>(k: K, v: Relatorio[K]) => atualizar((x) => ({ ...x, [k]: v }))
+  const cad = useClientes()
   const contagem: Record<string, number> = {}
   for (const e of r.equipamentos) contagem[e.condicao] = (contagem[e.condicao] ?? 0) + 1
 
@@ -120,10 +121,13 @@ export function PainelRelatorio({
           <select
             className="campo"
             value={r.usina}
-            onChange={(e) => set('usina', e.target.value)}
+            onChange={(e) => {
+              const u = e.target.value
+              atualizar((x) => ({ ...x, usina: u, contrato: clienteDe(u) }))
+            }}
             disabled={!r.avulso}
           >
-            {usinasLiberadas(USINAS_RELATORIO).map((u) => (
+            {usinasLiberadas(nomesUnidades(cad)).map((u) => (
               <option key={u}>{u}</option>
             ))}
           </select>
@@ -142,7 +146,7 @@ export function PainelRelatorio({
         </Campo>
         <Campo
           rotulo="Código do relatório"
-          dica={r.codigoManual ? 'Editado à mão.' : 'Automático: sigla + 446 + AAMM + sequência.'}
+          dica={r.codigoManual ? 'Editado à mão.' : `Automático: ${padraoCodigo(r.usina, cad)} (Cadastros → Clientes e unidades).`}
         >
           <div className="flex gap-1">
             <Texto valor={r.codigo} mudar={(v) => atualizar((x) => ({ ...x, codigo: v, codigoManual: true }))} />
@@ -165,8 +169,8 @@ export function PainelRelatorio({
         <Campo rotulo="Cidade">
           <Texto valor={r.cidade} mudar={(v) => set('cidade', v)} />
         </Campo>
-        <Campo rotulo="Contrato (cliente)" dica="Define o padrão do código e o modelo do Word. Vazio = Vallourec.">
-          <Texto valor={r.contrato ?? ''} placeholder="Vallourec" mudar={(v) => set('contrato', v || undefined)} />
+        <Campo rotulo="Contrato (cliente)" dica={`Escolhe o modelo do Word (modelo-relatorio-<Cliente>.docx). Vazio = cliente da unidade (${clienteDe(r.usina, cad)}).`}>
+          <Texto valor={r.contrato ?? ''} placeholder={clienteDe(r.usina, cad)} mudar={(v) => set('contrato', v || undefined)} />
         </Campo>
         <Tecnico
           rotulo="Técnico da coleta"
@@ -245,7 +249,7 @@ export function PainelRelatorio({
         </div>
       )}
 
-      <ModeloWord raiz={raiz} usina={r.usina} contrato={r.contrato || 'Vallourec'} />
+      <ModeloWord raiz={raiz} usina={r.usina} contrato={r.contrato || clienteDe(r.usina, cad)} />
 
       <div className="rounded-[14px] bg-nevoa p-3 text-xs leading-relaxed">
         <b>Histórico: </b>

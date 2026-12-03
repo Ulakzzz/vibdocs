@@ -48,6 +48,13 @@ export async function salvarConfig<T>(nome: string, valor: T) {
   }
 }
 
+/** Só em memória (sem gravar): a demonstração usa enquanto monta a pasta, antes de as configurações serem lidas dela. */
+export function definirConfigMemoria<T>(nome: string, valor: T) {
+  valores.set(nome, valor)
+  versao++
+  avisar()
+}
+
 export const lerConfig = <T,>(nome: string): T | undefined => valores.get(nome) as T | undefined
 
 /** Hook: re-renderiza quando qualquer configuração muda. */
@@ -62,7 +69,7 @@ export function useConfig<T>(nome: string): T | undefined {
   return valores.get(nome) as T | undefined
 }
 
-export const CONFIGS = ['textos-padrao', 'gut-criterios', 'status-nomes', 'textos-relatorio', 'cadastro-equipamentos', 'avisos', 'contratos', 'fluxos', 'saude-criterios'] as const
+export const CONFIGS = ['textos-padrao', 'gut-criterios', 'status-nomes', 'textos-relatorio', 'cadastro-equipamentos', 'avisos', 'contratos', 'fluxos', 'saude-criterios', 'clientes'] as const
 
 export async function carregarTodas(raiz?: FileSystemDirectoryHandle) {
   definirRaizConfig(raiz)

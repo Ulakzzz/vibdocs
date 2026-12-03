@@ -5,6 +5,8 @@
 // Todos os dados são inventados (TAGs DEMO-…, pessoas e números fictícios).
 import * as XLSX from 'xlsx'
 import { clear } from 'idb-keyval'
+import { CLIENTES_PADRAO, type CadastroClientes } from './clientes'
+import { definirConfigMemoria } from './config'
 import type { LinhaControle } from './controle'
 import type { Criticidade } from './gut'
 import { guardarImagem } from './imagens'
@@ -16,7 +18,7 @@ import { CRITERIOS_PADRAO, tipoPorNome, type CriteriosSaude, type RegistroSaude,
 import { TEXTOS_PADRAO } from './textos'
 import { criarConta, repoPasta, type Papel, type Usuario } from './usuarios'
 
-const VERSAO = 5
+const VERSAO = 6
 const NOME_DIR = 'vibdocs-demo'
 export const SENHA_DEMO = 'demo1234'
 const MESES_PASTA = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -26,6 +28,7 @@ export const CONTAS_DEMO: { id: string; nome: string; cargo: string; papel: Pape
   { id: 'demo-bruno', nome: 'Bruno Lima', cargo: 'Técnico de vibração', papel: 'tecnico' },
   { id: 'demo-carla', nome: 'Carla Mendes', cargo: 'Analista sênior (revisora)', papel: 'revisor' },
   { id: 'demo-diego', nome: 'Diego Ramos', cargo: 'Engenharia de manutenção (cliente)', papel: 'cliente', usinas: ['Barreiro', 'Jeceaba', 'Mineração'] },
+  { id: 'demo-fernanda', nome: 'Fernanda Costa', cargo: 'Gerente de manutenção (outro cliente)', papel: 'cliente', usinas: ['Fábrica Sul'] },
   { id: 'demo-eduardo', nome: 'Eduardo Alves', cargo: 'Técnico de termografia', papel: 'tecnico', pendente: true },
 ]
 
@@ -45,10 +48,28 @@ const AREAS: Record<string, AreaDemo[]> = {
     { sigla: 'TRT', titulo: 'Tratamento térmico', equipamentos: ['BOMBA TEMPERA 1', 'BOMBA TEMPERA 2', 'REDUTOR ROLOS 1', 'TRANSPORTADOR DE ROLOS 2', 'MOTOR ROLOS 1', 'EXAUSTOR CABINE', 'COMPRESSOR DE AR 4'] },
     { sigla: 'ACB', titulo: 'Acabamento', equipamentos: ['MOTOR ROSQUEADEIRA', 'BOMBA HIDRAULICA 2', 'REDUTOR TESTE HIDROSTATICO', 'TRANSPORTADOR TC-07', 'VENTILADOR CABINE PINTURA', 'MOTOR TC-07'] },
   ],
+  'Fábrica Sul': [
+    { sigla: 'CAL', titulo: 'Caldeiras e utilidades', equipamentos: ['BOMBA ALIMENTACAO CALDEIRA 1', 'BOMBA ALIMENTACAO CALDEIRA 2', 'VENTILADOR TIRAGEM', 'MOTOR VENTILADOR TIRAGEM', 'COMPRESSOR DE AR 6', 'BOMBA CONDENSADO'] },
+    { sigla: 'EMB', titulo: 'Embalagem', equipamentos: ['REDUTOR ESTEIRA 1', 'TRANSPORTADOR ESTEIRA 1', 'MOTOR ESTEIRA 1', 'EXAUSTOR SELADORA', 'BOMBA VACUO 1'] },
+  ],
   Mineração: [
     { sigla: 'BRT', titulo: 'Britagem', equipamentos: ['MOTOR BRITADOR PRIMARIO', 'REDUTOR TC-01', 'TRANSPORTADOR TC-01', 'TRANSPORTADOR TC-02', 'EXAUSTOR DESPOEIRAMENTO 2', 'BOMBA DRENAGEM 1', 'MOTOR TC-02'] },
     { sigla: 'PEN', titulo: 'Peneiramento', equipamentos: ['PENEIRA VIBRATORIA 1', 'PENEIRA VIBRATORIA 2', 'PENEIRA VIBRATORIA 3', 'MOTOR PENEIRA 1', 'TRANSPORTADOR TC-05', 'BOMBA POLPA 1'] },
     { sigla: 'MOA', titulo: 'Moagem', equipamentos: ['MOINHO DE BOLAS 1', 'REDUTOR MOINHO 1', 'MOTOR MOINHO 1', 'BOMBA POLPA 2', 'BOMBA POLPA 3', 'CICLONE BOMBA ALIMENTACAO', 'COMPRESSOR DE AR 5'] },
+  ],
+}
+
+/** Dois clientes na demonstração: a Vallourec (como sempre) e um cliente fictício com uma fábrica, para mostrar
+ *  que cada empresa tem as próprias unidades, código de relatório, cidade e acesso no portal. */
+export const CLIENTES_DEMO: CadastroClientes = {
+  versao: 1,
+  clientes: [
+    ...CLIENTES_PADRAO.clientes,
+    {
+      nome: 'Alimentos Exemplo S.A.',
+      codigo: 'AEX-{SIGLA}-{AAMM}{NN}',
+      unidades: [{ nome: 'Fábrica Sul', descricao: 'Cliente fictício: caldeiras e embalagem. Código AEX-SIGLA.', rotas: true, cidade: 'Curitiba' }],
+    },
   ],
 }
 
@@ -75,7 +96,7 @@ function mesesAte(mesRef: string, n: number) {
 }
 
 function perfilDe(usina: string, ai: number, i: number) {
-  const desloc = { Barreiro: 0, Jeceaba: 3, Mineração: 5 }[usina] ?? 0
+  const desloc = { Barreiro: 0, Jeceaba: 3, Mineração: 5, 'Fábrica Sul': 1 }[usina] ?? 0
   return PERFIS[(i + ai * 2 + desloc) % PERFIS.length]
 }
 
@@ -405,6 +426,8 @@ export async function recomecarDemo() {
 
 async function montar(raiz: FileSystemDirectoryHandle, mesAtualRef: string, progresso: (t: string) => void) {
   const meses = mesesAte(mesAtualRef, 6)
+  // os relatórios gerados abaixo já saem com o cliente, o código e a cidade de cada unidade
+  definirConfigMemoria('clientes', CLIENTES_DEMO)
   progresso('criando contas…')
   // contas (senha de todas: demo1234)
   const repo = repoPasta(raiz)
@@ -482,6 +505,7 @@ async function montar(raiz: FileSystemDirectoryHandle, mesAtualRef: string, prog
   await salvarNaPasta(raiz, av)
 
   const cfg = await subpasta(raiz, [PASTA_VIBDOCS, 'config'], true)
+  await gravarTexto(cfg, 'clientes.json', JSON.stringify(CLIENTES_DEMO, null, 1))
   await gravarTexto(cfg, 'saude-criterios.json', JSON.stringify(criterios, null, 1))
   await gravarTexto(cfg, 'cadastro-equipamentos.json', JSON.stringify(cadastro, null, 1))
   progresso('pronto')

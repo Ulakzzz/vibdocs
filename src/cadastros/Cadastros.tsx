@@ -1,5 +1,6 @@
-// Tela "Cadastros": critérios do GUT, textos padrão, nomes do farol, textos do relatório e cadastro de equipamentos.
+// Tela "Cadastros": clientes e unidades, critérios do GUT, textos padrão, nomes do farol, textos do relatório e cadastro de equipamentos.
 // Só o administrador altera (o editor pode mudar os textos do relatório); os demais só consultam.
+import { nomesUnidades, unidadeDe, useClientes } from '../lib/clientes'
 import { useEffect, useState } from 'react'
 import { salvarConfig, useConfig } from '../lib/config'
 import { alterarItem, salvarFoto, salvarNota, type Cadastro } from '../lib/cadastro'
@@ -7,14 +8,15 @@ import type { LinhaControle } from '../lib/controle'
 import { lerPlanilhaGut, type CriteriosGut } from '../lib/gutCriterios'
 import { urlImagem } from '../lib/imagens'
 import { TEXTOS_PADRAO, type TextoPadrao } from '../lib/textos'
-import { USINAS_RELATORIO, novoId, type NomesStatus } from '../lib/relatorio'
+import { novoId, type NomesStatus } from '../lib/relatorio'
 import { Abas, btn, btnMini, btnPri, Campo, Texto, TextoLongo } from '../editor/campos'
 import { avisar } from '../ui/Avisos'
 import type { ConfigAvisos } from '../lib/lembretesArquivo'
 import { lerVinculos, type Vinculos } from '../lib/omnitrend/vinculos'
 import { fluxosValidos, type Fluxo } from '../lib/fluxos'
+import { TabClientes } from './TabClientes'
 
-type Aba = 'gut' | 'textos' | 'status' | 'relatorio' | 'equipamentos' | 'avisos' | 'fluxos'
+type Aba = 'clientes' | 'gut' | 'textos' | 'status' | 'relatorio' | 'equipamentos' | 'avisos' | 'fluxos'
 
 export function Cadastros({
   papel,
@@ -48,6 +50,7 @@ export function Cadastros({
           ativa={aba}
           mudar={setAba}
           itens={[
+            ['clientes', 'Clientes e unidades'],
             ['gut', 'Critérios do GUT'],
             ['textos', 'Textos padrão'],
             ['status', 'Nomes do farol'],
@@ -59,6 +62,7 @@ export function Cadastros({
         />
       </div>
       <div className="mt-6">
+        {aba === 'clientes' && <TabClientes pode={admin} />}
         {aba === 'gut' && <TabGut pode={admin} />}
         {aba === 'textos' && <TabTextos pode={admin} />}
         {aba === 'status' && <TabStatus pode={admin} />}
@@ -322,6 +326,7 @@ function TabTextos({ pode }: { pode: boolean }) {
 type CfgStatus = { padrao?: Partial<NomesStatus>; porUsina?: Record<string, Partial<NomesStatus>> }
 function TabStatus({ pode }: { pode: boolean }) {
   const salvo = useConfig<CfgStatus>('status-nomes')
+  const cad = useClientes()
   const [c, setC] = useState<CfgStatus>(salvo ?? {})
   useEffect(() => setC(salvo ?? {}), [salvo])
   const linha = (rot: string, v: Partial<NomesStatus> | undefined, mudar: (n: Partial<NomesStatus>) => void, ph: NomesStatus) => (
@@ -344,8 +349,8 @@ function TabStatus({ pode }: { pode: boolean }) {
           <span>Nível 3 (amarelo)</span>
         </div>
         {linha('Todas as usinas', c.padrao, (n) => setC({ ...c, padrao: n }), ph)}
-        {USINAS_RELATORIO.map((u) =>
-          linha(u, c.porUsina?.[u], (n) => setC({ ...c, porUsina: { ...c.porUsina, [u]: n } }), { ...ph, ...c.padrao, ...(u === 'Mineração' ? { pre: 'Monitoramento' } : {}) } as NomesStatus),
+        {nomesUnidades(cad).map((u) =>
+          linha(u, c.porUsina?.[u], (n) => setC({ ...c, porUsina: { ...c.porUsina, [u]: n } }), { ...ph, ...c.padrao, ...(unidadeDe(u, cad)?.nomePre ? { pre: unidadeDe(u, cad)!.nomePre! } : {}) } as NomesStatus),
         )}
         <button className={`${btnPri} mt-3`} onClick={() => void salvarConfig('status-nomes', c).then(() => avisar('Nomes do farol salvos.', 'ok'))}>
           Salvar

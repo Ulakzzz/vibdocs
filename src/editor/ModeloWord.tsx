@@ -1,9 +1,10 @@
 // Escolha do modelo .docx usado na exportação para Word (fica no SharePoint/navegador, nunca no site).
+import { clienteDe } from '../lib/clientes'
 import { useEffect, useRef, useState } from 'react'
 import { guardarModelo, obterModelo, type Modelo } from '../lib/modelo'
 import { btnMini } from './campos'
 
-export function ModeloWord({ raiz, usina, contrato = 'Vallourec' }: { raiz?: FileSystemDirectoryHandle; usina: string; contrato?: string }) {
+export function ModeloWord({ raiz, usina, contrato = clienteDe(usina) }: { raiz?: FileSystemDirectoryHandle; usina: string; contrato?: string }) {
   const [modelo, setModelo] = useState<Modelo | null>()
   // a que relatórios o modelo enviado vale: todos, só o contrato, ou só contrato + usina
   const [escopo, setEscopo] = useState<'geral' | 'contrato' | 'usina'>('geral')

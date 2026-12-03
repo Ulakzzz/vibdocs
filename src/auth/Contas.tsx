@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { btn, btnMini, btnPri, Campo, Texto } from '../editor/campos'
 import { CamposPerfil } from './CamposPerfil'
-import { USINAS_RELATORIO } from '../lib/relatorio'
+import { nomesUnidades, useClientes } from '../lib/clientes'
 import {
   apagarConta,
   aprovarConta,
@@ -247,10 +247,9 @@ export function GerenciarUsuarios({ repo, usuario, fechar }: { repo: RepoUsuario
   )
 }
 
-const TODAS_USINAS: readonly string[] = USINAS_RELATORIO
-
 /** Usinas da pessoa: "Todas" ou uma lista. O administrador vê sempre todas. */
 function UsinasDoUsuario({ u, mudar }: { u: Usuario; mudar: (l: string[] | null) => void }) {
+  const TODAS_USINAS = nomesUnidades(useClientes())
   if (u.papel === 'admin') return <span className="text-xs text-cinza">todas (administrador)</span>
   const marcadas = u.usinas?.length ? u.usinas : null
   const alternar = (x: string) => {
