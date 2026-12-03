@@ -3392,7 +3392,7 @@ fieldset.somente-leitura {
   position: fixed;
   bottom: 10px;
   left: 5.25rem;
-  z-index: 45;
+  z-index: 30; /* abaixo do menu da conta (z-40), que abre no mesmo canto */
   display: flex;
   align-items: center;
   gap: 0.75rem;

@@ -16,7 +16,7 @@ import { CRITERIOS_PADRAO, tipoPorNome, type CriteriosSaude, type RegistroSaude,
 import { TEXTOS_PADRAO } from './textos'
 import { criarConta, repoPasta, type Papel, type Usuario } from './usuarios'
 
-const VERSAO = 4
+const VERSAO = 5
 const NOME_DIR = 'vibdocs-demo'
 export const SENHA_DEMO = 'demo1234'
 const MESES_PASTA = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
@@ -25,7 +25,7 @@ export const CONTAS_DEMO: { id: string; nome: string; cargo: string; papel: Pape
   { id: 'demo-ana', nome: 'Ana Souza', cargo: 'Coordenadora de preditiva', papel: 'admin' },
   { id: 'demo-bruno', nome: 'Bruno Lima', cargo: 'Técnico de vibração', papel: 'tecnico' },
   { id: 'demo-carla', nome: 'Carla Mendes', cargo: 'Analista sênior (revisora)', papel: 'revisor' },
-  { id: 'demo-diego', nome: 'Diego Ramos', cargo: 'Engenharia de manutenção (cliente)', papel: 'cliente' },
+  { id: 'demo-diego', nome: 'Diego Ramos', cargo: 'Engenharia de manutenção (cliente)', papel: 'cliente', usinas: ['Barreiro', 'Jeceaba', 'Mineração'] },
   { id: 'demo-eduardo', nome: 'Eduardo Alves', cargo: 'Técnico de termografia', papel: 'tecnico', pendente: true },
 ]
 
@@ -364,8 +364,23 @@ async function raizOpfs() {
   return navigator.storage.getDirectory()
 }
 
-/** Pasta da demonstração pronta (monta na primeira vez, num mês novo ou em versão nova). */
-export async function prepararDemo(progresso?: (t: string) => void): Promise<FileSystemDirectoryHandle> {
+let preparando: Promise<FileSystemDirectoryHandle> | undefined
+
+/** Pasta da demonstração pronta (monta na primeira vez, num mês novo ou em versão nova). Uma montagem por vez. */
+export function prepararDemo(progresso?: (t: string) => void): Promise<FileSystemDirectoryHandle> {
+  preparando ??= montarSePreciso(progresso).finally(() => (preparando = undefined))
+  return preparando
+}
+
+const suportada = () =>
+  typeof navigator !== 'undefined' &&
+  !!navigator.storage?.getDirectory &&
+  typeof OffscreenCanvas !== 'undefined' &&
+  typeof FileSystemFileHandle !== 'undefined' &&
+  'createWritable' in FileSystemFileHandle.prototype
+
+async function montarSePreciso(progresso?: (t: string) => void): Promise<FileSystemDirectoryHandle> {
+  if (!suportada()) throw new Error('Este navegador não grava arquivos na pasta privada (OPFS).')
   const dir = await (await raizOpfs()).getDirectoryHandle(NOME_DIR, { create: true })
   const mes = hojeISO().slice(0, 7)
   try {
@@ -375,6 +390,7 @@ export async function prepararDemo(progresso?: (t: string) => void): Promise<Fil
     /* ainda não montada */
   }
   await limpar(dir)
+  await clear() // imagens e rascunhos de uma montagem anterior (o banco é só da demonstração)
   await montar(dir, mes, progresso ?? (() => {}))
   await gravarTexto(await subpasta(dir, [PASTA_VIBDOCS], true), 'demo.json', JSON.stringify({ versao: VERSAO, mes, criadoEm: new Date().toISOString() }))
   return dir
@@ -382,7 +398,7 @@ export async function prepararDemo(progresso?: (t: string) => void): Promise<Fil
 
 /** Apaga tudo o que a demonstração gravou neste navegador (pasta e banco da demo). A página é recarregada depois. */
 export async function recomecarDemo() {
-  await (await raizOpfs()).removeEntry(NOME_DIR, { recursive: true }).catch(() => undefined)
+  await (await raizOpfs()).removeEntry(NOME_DIR, { recursive: true })
   await clear() // o banco do navegador da demonstração (modoDemo troca o banco padrão)
   sessionStorage.removeItem(CHAVE_CONTA)
 }

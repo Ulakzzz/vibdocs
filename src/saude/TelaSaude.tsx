@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { lerConfig, salvarConfig, useConfig } from '../lib/config'
 import { CRITICIDADE, type Criticidade } from '../lib/gut'
 import { mesCurto } from '../lib/historico'
-import { criteriosCompletos, CRITERIOS_PADRAO, lancarResultado, NOME_COND, NOME_FAIXA, TECNICAS, type Cond, type CriteriosSaude, type Faixa, type Tecnica } from '../lib/saude'
+import { condicao, criteriosCompletos, CRITERIOS_PADRAO, lancarResultado, NOME_COND, NOME_FAIXA, TECNICAS, type Cond, type CriteriosSaude, type Faixa, type Tecnica } from '../lib/saude'
 import { calcularSaude, lerDadosSaude, type DadosSaude } from '../lib/saudeDados'
 import { hojeISO } from '../lib/relatorio'
 import { avisar } from '../ui/Avisos'
@@ -56,8 +56,10 @@ export function TelaSaude(p: { raiz?: FileSystemDirectoryHandle; usinas: string[
   const lancar = async (tag: string, tec: Tecnica, c: string) => {
     if (!dados?.d || !p.raiz) return
     try {
-      const reg = await lancarResultado(p.raiz, usina, mes, tag, tec, c ? { cond: Number(c) as Cond, data: hojeISO(), por: p.quem } : undefined)
-      setDados({ usina, d: { ...dados.d, registros: { ...dados.d.registros, [mes]: reg } } })
+      const u = usina
+      const reg = await lancarResultado(p.raiz, u, mes, tag, tec, c ? { cond: Number(c) as Cond, data: hojeISO(), por: p.quem } : undefined)
+      // trocou de usina enquanto gravava: não mexe nos dados da outra
+      setDados((x) => (x?.usina === u && x.d ? { usina: u, d: { ...x.d, registros: { ...x.d.registros, [mes]: reg } } } : x))
     } catch (e) {
       avisar(`Não consegui gravar o resultado: ${(e as Error).message}`, 'erro')
     }
@@ -193,7 +195,8 @@ export function TelaSaude(p: { raiz?: FileSystemDirectoryHandle; usinas: string[
                       </td>
                       {TECNICAS.map((t) => {
                         const peso = e.tipo.pesos[t.id] ?? 0
-                        const doMes = registroMes[e.tag]?.[t.id]
+                        const bruto = registroMes[e.tag]?.[t.id]
+                        const doMes = bruto && condicao(bruto.cond) ? { ...bruto, cond: condicao(bruto.cond)! } : undefined
                         const c = e.medidas[t.id]
                         if (!peso) return <td key={t.id} className="px-1 py-1.5 text-center text-xs text-cinza/60" title={`${t.nome} não entra para ${e.tipo.nome}`}>·</td>
                         if (t.id === 'vibracao' || !p.editor)

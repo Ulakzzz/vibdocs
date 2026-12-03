@@ -8,7 +8,7 @@ import type { CriteriosGut } from '../lib/gutCriterios'
 import { mesCurto } from '../lib/historico'
 import { relatoriosDoMes, siglasComRascunho } from '../lib/rascunho'
 import { juntar, type Relatorio } from '../lib/relatorio'
-import { criteriosCompletos, NOME_COND, TECNICAS, type CriteriosSaude, type EquipSaude } from '../lib/saude'
+import { condicao, criteriosCompletos, NOME_COND, TECNICAS, type CriteriosSaude, type EquipSaude } from '../lib/saude'
 import { calcularSaude, lerDadosSaude, type DadosSaude } from '../lib/saudeDados'
 import { Carregando } from '../ui/Contador'
 import { ChipCond, COR_FAIXA, Evolucao, fmtIndice, Medidor, SeloFaixa } from './comum'
@@ -52,6 +52,9 @@ export function Portal(p: { raiz?: FileSystemDirectoryHandle; usinas: string[]; 
       vivo = false
     }
   }, [p.raiz, p.usinas])
+  useEffect(() => {
+    if (!p.usinas.includes(usina)) setUsina(p.usinas[0] ?? '')
+  }, [p.usinas, usina])
 
   const saude = useMemo(
     () => Object.fromEntries(Object.entries(dados).map(([u, d]) => [u, d === 'erro' ? 'erro' : calcularSaude(d, criterios)] as const)),
@@ -59,6 +62,7 @@ export function Portal(p: { raiz?: FileSystemDirectoryHandle; usinas: string[]; 
   )
 
   if (!p.raiz) return <div className="p-10 text-sm text-cinza">O portal lê os dados da pasta do SharePoint.</div>
+  if (!p.usinas.length) return <div className="p-10 text-sm text-cinza">Nenhuma usina liberada para a sua conta. Peça ao administrador.</div>
 
   const s = saude[usina]
   const ultimo = s && s !== 'erro' ? s.meses.at(-1) : undefined
@@ -214,7 +218,7 @@ function ItemAtencao(p: {
   const g = a ? gutPrincipal(a, p.gutCrit) : undefined
   const res = g ? calcularGut(g, p.gutCrit) : undefined
   const prazo = r && a ? conclusaoDesejada(r, a, p.gutCrit) : undefined
-  const outras = TECNICAS.filter((t) => t.id !== 'vibracao' && (p.registro?.[t.id]?.cond ?? 0) >= 2)
+  const outras = TECNICAS.filter((t) => t.id !== 'vibracao' && (condicao(p.registro?.[t.id]?.cond) ?? 0) >= 2)
   return (
     <li className="item-atencao grid gap-3 px-4 py-3 md:grid-cols-[14rem_minmax(0,1fr)_auto]" data-tag={e.tag}>
       <div>

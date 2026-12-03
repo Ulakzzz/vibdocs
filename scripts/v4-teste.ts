@@ -1,6 +1,7 @@
 // Testes das funções puras da v4 (saúde dos ativos). Uso: npx tsx scripts/v4-teste.ts
 import assert from 'node:assert/strict'
 import * as s from '../src/lib/saude'
+import * as usuarios from '../src/lib/usuarios'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -121,6 +122,26 @@ caso('vibracaoNoMes: usa a última medição até 3 meses antes', () => {
   assert.equal(v.A, '2')
   assert.equal(v.B, undefined)
   assert.equal(v.C, '1')
+})
+
+caso('criteriosCompletos: faixas e pesos estragados não quebram a conta', () => {
+  const c = s.criteriosCompletos({ faixas: { bom: null, atencao: Number.NaN } as never, tipos: [{ id: 'bomba', nome: 'B', pesos: { vibracao: '40' as never, oleo: -5 } }] })
+  assert.deepEqual(c.faixas, { bom: 85, atencao: 60 })
+  assert.deepEqual(c.tipos[0].pesos, { vibracao: 40, oleo: 0 })
+  const inv = s.criteriosCompletos({ faixas: { bom: 50, atencao: 80 } })
+  assert.deepEqual(inv.faixas, { bom: 80, atencao: 50 })
+  assert.equal(s.indiceEquipamento({ vibracao: 1, oleo: 4 }, c.tipos[0]).indice, 100)
+})
+caso('saudeDoMes: condição inválida no arquivo de resultados é ignorada', () => {
+  const l = s.saudeDoMes({ equipamentos: [{ tag: 'T', nome: 'BOMBA' }], vibracao: {}, registro: { T: { oleo: { cond: '3' as never }, termografia: { cond: 7 as never } } } })
+  assert.deepEqual(l[0].medidas, { oleo: 3 })
+})
+caso('cliente sem usina marcada não vê nenhuma; outros papéis sem lista veem todas', () => {
+  assert.deepEqual(usuarios.usinasPermitidas({ papel: 'cliente', usinas: [] }), [])
+  assert.deepEqual(usuarios.usinasPermitidas({ papel: 'cliente' }), [])
+  assert.deepEqual(usuarios.usinasPermitidas({ papel: 'cliente', usinas: ['Jeceaba'] }), ['Jeceaba'])
+  assert.equal(usuarios.usinasPermitidas({ papel: 'tecnico', usinas: [] }), null)
+  assert.equal(usuarios.podeEditar('cliente'), false)
 })
 
 console.log(`${ok} casos ok`)

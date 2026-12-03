@@ -17,7 +17,9 @@ export const podeEditar = (p?: Papel) => p === 'admin' || p === 'tecnico' || p =
 
 /** Usinas liberadas para a pessoa; null = todas (administrador, ou nenhuma restrição gravada). */
 export function usinasPermitidas(u?: Pick<Usuario, 'papel' | 'usinas'>): string[] | null {
-  if (!u || u.papel === 'admin' || !u.usinas?.length) return null
+  if (!u || u.papel === 'admin') return null
+  if (u.papel === 'cliente') return u.usinas ?? [] // cliente sem usina marcada não vê nenhuma
+  if (!u.usinas?.length) return null
   return u.usinas
 }
 export const podeUsina = (u: Pick<Usuario, 'papel' | 'usinas'> | undefined, usina: string) => {

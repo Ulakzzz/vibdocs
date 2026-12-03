@@ -54,10 +54,18 @@ export const CRITERIOS_PADRAO: CriteriosSaude = {
 
 /** Critérios salvos completados com o padrão (arquivo antigo ou parcial não quebra a conta). */
 export function criteriosCompletos(c?: Partial<CriteriosSaude>): CriteriosSaude {
+  const num = (v: unknown, padrao: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : padrao)
+  let bom = num(c?.faixas?.bom, CRITERIOS_PADRAO.faixas.bom)
+  let atencao = num(c?.faixas?.atencao, CRITERIOS_PADRAO.faixas.atencao)
+  if (atencao > bom) [bom, atencao] = [atencao, bom]
+  const tipos = Array.isArray(c?.tipos) && c.tipos.length ? c.tipos : CRITERIOS_PADRAO.tipos
   return {
-    faixas: { ...CRITERIOS_PADRAO.faixas, ...(c?.faixas ?? {}) },
-    equipamentos: c?.equipamentos ?? {},
-    tipos: c?.tipos?.length ? c.tipos : CRITERIOS_PADRAO.tipos,
+    faixas: { bom, atencao },
+    equipamentos: c?.equipamentos && typeof c.equipamentos === 'object' ? c.equipamentos : {},
+    tipos: tipos.map((t) => ({
+      ...t,
+      pesos: Object.fromEntries(Object.entries(t.pesos ?? {}).map(([k, v]) => [k, Math.max(0, Number(v) || 0)])),
+    })),
   }
 }
 
@@ -208,7 +216,7 @@ export function saudeDoMes(p: {
     for (const { id } of TECNICAS) {
       if (id === 'vibracao') continue
       const r = [p.registro, ...(p.anteriores ?? [])].map((reg) => reg?.[tag]?.[id]).find((x) => x && condicao(x.cond))
-      if (r) medidas[id] = r.cond
+      if (r) medidas[id] = condicao(r.cond)
     }
     const { indice, usadas } = indiceEquipamento(medidas, tipo)
     return {

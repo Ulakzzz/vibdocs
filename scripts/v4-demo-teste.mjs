@@ -91,13 +91,40 @@ confere((await pg.locator('.cartao-portal').count()) === 3, 'portal: três usina
 confere(!(await trilho('Saúde dos ativos').count()) && !(await trilho('Cadastros').count()) && !(await trilho('Relatórios').count()), 'cliente não vê saúde (edição), cadastros e busca')
 await pg.locator('.item-atencao').first().waitFor({ timeout: 20000 })
 confere((await pg.locator('.item-atencao').count()) > 0, `equipamentos em atenção (${await pg.locator('.item-atencao').count()})`)
-confere(/Recomendação/.test(await pg.locator('.portal-cliente').innerText()), 'recomendação do relatório emitido aparece')
+await pg.locator('.item-atencao', { hasText: 'Recomendação:' }).first().waitFor({ timeout: 20000 })
+confere(true, 'recomendação do relatório emitido aparece')
 await pg.locator('.relatorios-emitidos li button').first().waitFor({ timeout: 20000 })
 const nEmit = await pg.locator('.relatorios-emitidos li button').count()
 confere(nEmit === 16, `Barreiro: 16 relatórios emitidos em 6 meses (${nEmit})`)
 await pg.locator('.relatorios-emitidos li button').first().click()
 await pg.getByRole('button', { name: /Emitido/ }).first().waitFor({ timeout: 20000 })
 confere(true, 'cliente abre o relatório emitido')
+const lerAci = () =>
+  pg.evaluate(async () => {
+    const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('vibdocs-demo')
+    let x = await d.getDirectoryHandle('VibDocs')
+    for (const n of ['rascunhos', 'Barreiro']) x = await x.getDirectoryHandle(n)
+    const anos = []
+    for await (const n of x.keys()) anos.push(n)
+    x = await x.getDirectoryHandle(anos.sort().at(-1))
+    const meses = []
+    for await (const n of x.keys()) meses.push(n)
+    x = await (await x.getDirectoryHandle(meses.sort().at(-1))).getDirectoryHandle('ACI')
+    return (await (await x.getFileHandle('relatorio.json')).getFile()).text()
+  })
+const aciAntes = await lerAci()
+await pg.waitForTimeout(2500) // autosave de 1,5 s teria gravado
+await pg.locator('button.trilho-item[title="Relatório"]').click()
+const campo = pg.locator('main input[type="text"], main textarea').first()
+if (await campo.count()) {
+  await campo.click()
+  await pg.keyboard.type('x')
+}
+await pg.waitForTimeout(2500)
+confere((await lerAci()) === aciAntes, 'cliente não grava nada no relatório aberto')
+await pg.keyboard.press('Control+k')
+await pg.waitForTimeout(400)
+confere(!(await pg.getByPlaceholder(/Buscar usina, área/).count()), 'Ctrl+K não abre a paleta para o cliente')
 
 // 6. recomeçar apaga o que foi feito
 await pg.locator('.faixa-demo select').selectOption('demo-ana')
@@ -115,6 +142,16 @@ const depois = await pg.evaluate(async () => {
   return { termo: reg['DEMO-ACI-030']?.termografia?.cond, pesoMudado: cfg.tipos.find((t) => t.id === 'bomba').pesos.termografia !== 15 }
 })
 confere(depois.termo !== 4 && !depois.pesoMudado, `recomeçar volta aos dados originais (${JSON.stringify(depois)})`)
+
+// chaves do navegador da demonstração têm prefixo próprio (não mexem na sessão real)
+const chaves = await pg.evaluate(() => Object.keys(Object.getPrototypeOf(localStorage) && { ...localStorage }))
+confere(chaves.length > 0 && chaves.every((k) => k.startsWith('vibdocs-demo:')), `localStorage da demo com prefixo (${chaves.join(', ')})`)
+
+// "Trocar fonte de dados" sai da demonstração (nunca usa a pasta real com ?demo)
+await pg.locator('aside details summary').last().click()
+await pg.getByRole('button', { name: 'Trocar fonte de dados' }).click()
+for (let i = 0; i < 30 && pg.url().includes('demo'); i++) await pg.waitForTimeout(500)
+confere(!pg.url().includes('demo'), `trocar a fonte sai da demonstração (${pg.url()})`)
 
 // 7. a demonstração antiga continua (testes de PDF/Word)
 await pg.goto(`${base}?demo=simples`)

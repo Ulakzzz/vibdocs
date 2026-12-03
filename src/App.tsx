@@ -111,6 +111,9 @@ export default function App() {
   const repo = useMemo(() => (raiz ? repoPasta(raiz) : fonteManual ? repoNavegador() : undefined), [raiz, fonteManual])
   const [usuario, setUsuario] = useState<Usuario>()
   definirUsuarioAcesso(usuario) // usinas liberadas para quem entrou (todas as telas leem daqui)
+  // mesma lista enquanto o acesso não muda (portal e saúde recarregam tudo quando a lista muda)
+  const chaveUsinas = usinasLiberadas(USINAS).join('|')
+  const minhasUsinas = useMemo(() => (chaveUsinas ? chaveUsinas.split('|') : []), [chaveUsinas])
   useEffect(() => {
     // quem só tem outras usinas não começa numa usina fechada para ele
     if (usuario && !usinaLiberada(usina)) setUsina(usinasLiberadas(USINAS)[0] ?? usina)
@@ -118,12 +121,17 @@ export default function App() {
   }, [usuario])
   const [sessaoVerificada, setSessaoVerificada] = useState(false)
   const [preparandoDemo, setPreparandoDemo] = useState(DEMO_COMPLETA ? 'preparando…' : '')
+  // pasta da demonstração (OPFS): conta automática e simulação só valem nela, nunca numa pasta real escolhida depois
+  const [pastaDemo, setPastaDemo] = useState<FileSystemDirectoryHandle>()
+  const naDemo = DEMO_COMPLETA && !!raiz && raiz === pastaDemo
   // demonstração: colegas "online" e o eco da nuvem respondendo, como no SharePoint de verdade
-  useEffect(() => (DEMO_COMPLETA && raiz ? iniciarSimulacao(raiz) : undefined), [raiz])
+  useEffect(() => (naDemo && raiz ? iniciarSimulacao(raiz) : undefined), [naDemo, raiz])
   // cliente entra no portal (e não vê o resto do site)
+  const eraCliente = useRef(false)
   useEffect(() => {
-    if (eCliente(usuario?.papel)) setTela('portal')
-    else if (usuario) setTela((t) => (t === 'portal' ? 'inicio' : t))
+    if (eCliente(usuario?.papel)) setTela((t) => (t === 'portal' || t === 'ajuda' || t === 'relatorio' ? t : 'portal'))
+    else if (usuario && eraCliente.current) setTela('inicio')
+    eraCliente.current = eCliente(usuario?.papel)
   }, [usuario])
   const [janela, setJanela] = useState<'perfil' | 'usuarios'>()
   // contas ativas, para escolher os técnicos do relatório (traz nome completo e selo)
@@ -195,7 +203,7 @@ export default function App() {
   // quem mais (editor) está na mesma usina e área do relatório aberto
   const mesmaArea =
     tela === 'relatorio' && !rel?.avulso
-      ? sinais.outros.filter((s) => s.papel !== 'leitor' && s.usina === usina && (s.area ?? '') === (areaAberta ?? ''))
+      ? sinais.outros.filter((s) => s.papel !== 'leitor' && s.papel !== 'cliente' && s.usina === usina && (s.area ?? '') === (areaAberta ?? ''))
       : []
   // banco de vibração (Omnitrend): equipamento pedido por um botão "Banco"
   const [focoBanco, setFocoBanco] = useState<FocoBanco>()
@@ -239,7 +247,7 @@ export default function App() {
   const [recentesPaleta, setRecentesPaleta] = useState<Relatorio[]>([])
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('[aria-modal="true"]')) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('[aria-modal="true"]') && papelRef.current !== 'cliente') {
         e.preventDefault()
         setPaleta((v) => !v)
       }
@@ -265,11 +273,12 @@ export default function App() {
       prepararDemo(setPreparandoDemo)
         .then((h) => {
           setPreparandoDemo('')
+          setPastaDemo(h)
           setRaiz(h)
         })
-        .catch((e) => {
-          setPreparandoDemo('')
-          setErro(`Não consegui montar a demonstração neste navegador: ${(e as Error).message}`)
+        .catch(() => {
+          // navegador sem a pasta privada (OPFS) com gravação: cai na demonstração simples, de uma área
+          location.replace(`${location.pathname}?demo=simples`)
         })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -285,11 +294,11 @@ export default function App() {
       setSessaoVerificada(true)
       return
     }
-    if (DEMO_COMPLETA && raiz) {
+    if (naDemo) {
       // Demonstração completa: entra direto na conta fictícia escolhida na faixa do topo (ou na de administrador)
       repo
         .ler()
-        .then((l) => setUsuario(l.find((u) => u.id === contaDemo() && u.ativo && !u.pendente) ?? l[0]))
+        .then((l) => setUsuario(l.find((u) => u.id === contaDemo() && u.ativo && !u.pendente) ?? l.find((u) => u.id === 'demo-ana')))
         .catch(() => undefined)
         .finally(() => setSessaoVerificada(true))
       return
@@ -448,9 +457,9 @@ export default function App() {
   papelRef.current = usuario?.papel
   const avisouLeitor = useRef(0)
   const atualizar = useCallback((f: (r: Relatorio) => Relatorio) => {
-    if (papelRef.current === 'leitor') {
-      // perfil Leitor: consulta e exporta, mas não altera relatórios
-      if (Date.now() - avisouLeitor.current > 4000) avisar('Seu perfil é Leitor: dá para consultar e exportar, mas não alterar.', 'info')
+    if (!podeEditar(papelRef.current as Usuario['papel'])) {
+      // perfil Leitor ou Cliente: consulta e exporta, mas não altera relatórios
+      if (Date.now() - avisouLeitor.current > 4000) avisar('Seu perfil é só de consulta: dá para ver e exportar, mas não alterar.', 'info')
       avisouLeitor.current = Date.now()
       return
     }
@@ -492,7 +501,8 @@ export default function App() {
     if (!rel || !hist) return
     const novo = aplicarHistorico(rel, hist.historico, hist.execucao, hist.fonte)
     if (mesmoHistorico(novo.historico, rel.historico)) return
-    sujo.current = true
+    // só quem edita grava a cópia nova do histórico; leitor e cliente só veem
+    if (podeEditar(papelRef.current as Usuario['papel'])) sujo.current = true
     setRel(novo)
   }, [rel, hist])
 
@@ -670,6 +680,11 @@ export default function App() {
   const sair = () =>
     executar(async () => {
       if (rel && sujo.current) await salvar(rel)
+      if (DEMO_COMPLETA) {
+        // sair da demonstração = voltar ao site normal (a pasta real nunca é usada com ?demo)
+        location.href = location.pathname
+        return
+      }
       if (raiz) {
         await esquecerPasta()
         setLembrada(undefined)
@@ -839,7 +854,7 @@ export default function App() {
   const [pdf, setPdf] = useState<'' | 'preparando' | 'pronto'>('')
   // exportar marca o relatório como emitido (o técnico pode voltar o andamento no seletor)
   const marcarEmitido = () =>
-    relAtual.current?.status !== 'emitido' && papelRef.current !== 'leitor' && atualizar((x) => ({ ...x, status: 'emitido', emitidoEm: new Date().toISOString() }))
+    relAtual.current?.status !== 'emitido' && podeEditar(papelRef.current as Usuario['papel']) && atualizar((x) => ({ ...x, status: 'emitido', emitidoEm: new Date().toISOString() }))
   const exportarPdf = () => {
     marcarEmitido()
     setPdf('preparando')
@@ -1044,7 +1059,7 @@ export default function App() {
   // ---------- editor + prévia ----------
   return (
     <>
-      {DEMO_COMPLETA && usuario && (
+      {naDemo && usuario && (
         <FaixaDemo
           conta={usuario.id}
           trocar={(id) =>
@@ -1258,11 +1273,11 @@ export default function App() {
           </main>
         ) : tela === 'saude' ? (
           <main className="min-w-0 flex-1 overflow-auto">
-            <TelaSaude raiz={raiz} usinas={usinasLiberadas(USINAS)} editor={podeEditar(usuario?.papel)} admin={usuario?.papel === 'admin'} quem={analista} />
+            <TelaSaude raiz={raiz} usinas={minhasUsinas} editor={podeEditar(usuario?.papel)} admin={usuario?.papel === 'admin'} quem={analista} />
           </main>
         ) : tela === 'portal' ? (
           <main className="min-w-0 flex-1 overflow-auto">
-            <Portal raiz={raiz} usinas={usinasLiberadas(USINAS)} nome={usuario?.nome ?? ''} abrir={continuar} />
+            <Portal raiz={raiz} usinas={minhasUsinas} nome={usuario?.nome ?? ''} abrir={continuar} />
           </main>
         ) : tela === 'historico' ? null : tela === 'ajuda' ? (
           <main className="min-w-0 flex-1 overflow-auto">
@@ -1495,7 +1510,7 @@ export default function App() {
       </div>
 
       <Avisos />
-      {paleta && <Paleta itens={itensPaleta} fechar={() => setPaleta(false)} />}
+      {paleta && !cliente && <Paleta itens={itensPaleta} fechar={() => setPaleta(false)} />}
       {pedirModelo && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-6 backdrop-blur-[3px]" onMouseDown={() => setPedirModelo(false)}>
           <div
