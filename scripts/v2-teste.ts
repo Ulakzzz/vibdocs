@@ -11,6 +11,7 @@ import * as usuarios from '../src/lib/usuarios'
 import * as pasta from '../src/lib/pasta'
 import * as sinais from '../src/lib/sinais'
 import * as painel from '../src/lib/painelUsina'
+import * as linha from '../src/lib/linhaDoTempo'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -329,6 +330,44 @@ caso('painel: condições do mês usam o rascunho quando existe', () => {
 caso('painel: últimos meses atravessam o ano', () => {
   assert.deepEqual(painel.ultimosMeses('2026-02'), ['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02'])
   assert.deepEqual(painel.ultimosMeses('2026-12', 2), ['2026-11', '2026-12'])
+})
+
+const relMes = (mesRef: string, cond: string, extra: Partial<rel.Relatorio> = {}) =>
+  ({
+    mesReferencia: mesRef,
+    codigo: `RKL-${mesRef}`,
+    status: 'emitido',
+    atualizadoEm: `${mesRef}-10T00:00:00Z`,
+    equipamentos: [{ local: 'T-1', descricao: '', condicao: cond }],
+    anomalias: {},
+    ...extra,
+  }) as unknown as rel.Relatorio
+caso('linha do tempo: um ponto por mês, mais novo vence, sem a TAG fica de fora', () => {
+  const velho = relMes('2026-10', '1', { codigo: 'VELHO', atualizadoEm: '2026-10-01T00:00:00Z' })
+  const novo = relMes('2026-10', '3', { codigo: 'NOVO', atualizadoEm: '2026-10-20T00:00:00Z' })
+  const semTag = relMes('2026-11', '1', { equipamentos: [{ local: 'OUTRA', descricao: '', condicao: '4' }] as never })
+  const p = linha.pontosDoEquipamento([relMes('2026-12', '4'), velho, semTag, novo, relMes('2026-08', '1')], 'T-1')
+  assert.deepEqual(p.map((x) => [x.mesRef, x.condicao, x.codigo]), [
+    ['2026-08', '1', 'RKL-2026-08'],
+    ['2026-10', '3', 'NOVO'],
+    ['2026-12', '4', 'RKL-2026-12'],
+  ])
+  assert.equal(p[2].status, 'emitido')
+})
+caso('linha do tempo: GUT principal e modo de falha', () => {
+  const r = relMes('2026-11', '3', {
+    anomalias: { 'T-1': { eixos: [], imagens: [], gut: { modo: 'Rolamento', g: 3, u: 4, t: 5, criticidade: 'A' } } as never },
+  })
+  const [p] = linha.pontosDoEquipamento([r], 'T-1')
+  assert.equal(p.gut, 60)
+  assert.equal(p.modo, 'Rolamento')
+  const [semGut] = linha.pontosDoEquipamento([relMes('2026-11', '1')], 'T-1')
+  assert.equal(semGut.gut, undefined)
+  assert.equal(semGut.modo, undefined)
+})
+caso('linha do tempo: relatório sem forma é ignorado', () => {
+  const p = linha.pontosDoEquipamento([{} as rel.Relatorio, null as never, relMes('2026-09', '2')], 'T-1')
+  assert.deepEqual(p.map((x) => x.mesRef), ['2026-09'])
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)
