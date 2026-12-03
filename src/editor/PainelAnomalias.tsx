@@ -166,7 +166,9 @@ function EditorAnomalia({
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="titulo text-lg">{e.local}</div>
+            <button type="button" className="titulo tag-botao bg-transparent p-0 text-left text-lg" title="Linha do tempo do equipamento" aria-label={`Linha do tempo de ${e.local}`} onClick={() => window.dispatchEvent(new CustomEvent('vibdocs:linha-do-tempo', { detail: e.local }))}>
+              {e.local}
+            </button>
             <div className="mt-1 flex items-center gap-2 text-xs text-cinza">
               Condição
               <SeletorCondicao valor={e.condicao} mudar={mudarCondicao} />

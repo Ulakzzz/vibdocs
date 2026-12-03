@@ -38,7 +38,7 @@ import {
   type LinhaControle,
 } from './lib/controle'
 import { historicoDemo, linhasDemo } from './lib/demo'
-import { carregarHistoricoPasta, mesDoNome, montarExecucao, montarHistorico, type Execucao, type FonteHistorico, type Historico } from './lib/historico'
+import { carregarHistoricoPasta, mesCurto, mesDoNome, montarExecucao, montarHistorico, type Execucao, type FonteHistorico, type Historico } from './lib/historico'
 import { escolherPasta, esquecerPasta, navegadorSuportado, pastaLembrada, reconectar, mensagemLeitura, soNaNuvem } from './lib/pasta'
 import { guardarModelo, obterModelo, visualDoModelo, type VisualModelo } from './lib/modelo'
 import { rascunhosRecentes } from './lib/rascunho'
@@ -49,6 +49,7 @@ import { gravarLembretes } from './lib/lembretesArquivo'
 import { AjustarLargura, Previa } from './report/Previa'
 import { Inicio } from './inicio/Inicio'
 import { PainelUsina } from './inicio/PainelUsina'
+import { LinhaDoTempo } from './editor/LinhaDoTempo'
 import { TelaHistorico } from './historico/TelaHistorico'
 import { Ajuda } from './ajuda/Ajuda'
 import { BancoVibracao, type FocoBanco } from './banco/BancoVibracao'
@@ -193,6 +194,13 @@ export default function App() {
     }
     addEventListener('vibdocs:banco', pedido)
     return () => removeEventListener('vibdocs:banco', pedido)
+  }, [])
+  // linha do tempo do equipamento: pedida pelo botão da TAG (abas Equipamentos e Anomalias)
+  const [linhaTempo, setLinhaTempo] = useState<string>()
+  useEffect(() => {
+    const pedido = (ev: Event) => setLinhaTempo((ev as CustomEvent<string>).detail)
+    addEventListener('vibdocs:linha-do-tempo', pedido)
+    return () => removeEventListener('vibdocs:linha-do-tempo', pedido)
   }, [])
   // página do Histórico preditivo (o site dele fica montado depois da primeira visita)
   const [historicoAberto, setHistoricoAberto] = useState(false)
@@ -581,13 +589,37 @@ export default function App() {
 
   const continuar = (r: Relatorio) =>
     executar(async () => {
-      setVerPainel(false)
       if (!usinaLiberada(r.usina)) return avisar(`Seu acesso não inclui ${r.usina}.`, 'info')
+      // Mesma usina com o relatório na tela: os efeitos de mês/planilha não rodam de novo sozinhos (só mudam com a usina),
+      // então escolhe aqui a pasta do mês pedido, ou só a área quando é o mesmo mês.
+      const mesmaUsina = !r.avulso && tela === 'relatorio' && r.usina === usina && !verPainel
+      let mesPasta: string | undefined
+      if (mesmaUsina) {
+        const [a, m] = r.mesReferencia.split('-')
+        if (!raiz) {
+          if (r.mesReferencia !== mesRef) return avisar('Sem a pasta conectada, só o mês importado pode ser aberto.', 'info')
+        } else {
+          const pasta = meses[a]?.find((x) => x.startsWith(m))
+          if (!pasta) return avisar(`Não há planilha de controle de ${mesCurto(r.mesReferencia)} em ${r.usina} para abrir esse relatório.`, 'info')
+          mesPasta = `${a}/${pasta}`
+        }
+        if (r.mesReferencia === mesRef && r.sigla === sigla) return // já é o relatório aberto
+      }
+      setVerPainel(false)
       if (rel && sujo.current) await salvar(rel)
       sujo.current = false
       if (r.avulso) {
         setRel(r)
         setAba('relatorio')
+      } else if (mesmaUsina) {
+        setRel(undefined)
+        if (!mesPasta || mesPasta === mes) {
+          pendente.current = undefined
+          setSigla(r.sigla)
+        } else {
+          pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla }
+          setMes(mesPasta) // a planilha desse mês é lida e a área pedida é aplicada (pendente)
+        }
       } else {
         setRel(undefined)
         pendente.current = { mesRef: r.mesReferencia, sigla: r.sigla }
@@ -1404,6 +1436,19 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {linhaTempo && rel && (
+        <LinhaDoTempo
+          tag={linhaTempo}
+          r={rel}
+          raiz={raiz}
+          fechar={() => setLinhaTempo(undefined)}
+          abrir={(x) => {
+            setLinhaTempo(undefined)
+            void continuar(x)
+          }}
+        />
       )}
 
       {/* Impressão/PDF: a prévia fora do layout de painéis, em largura A4 real. */}

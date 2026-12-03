@@ -205,3 +205,49 @@ export async function siglasComRascunho(raiz: FileSystemDirectoryHandle, usina: 
     return []
   }
 }
+
+// Linha do tempo: rascunhos da área em todos os meses. A pasta é lida uma vez por sessão (cache por usina|sigla);
+// os rascunhos deste navegador são lidos sempre, e o mais novo de cada mês vence (edições suas aparecem na hora).
+const cacheArea = new Map<string, Promise<Relatorio[]>>()
+
+async function daPastaArea(raiz: FileSystemDirectoryHandle, usina: string, sigla: string): Promise<Relatorio[]> {
+  const out: Relatorio[] = []
+  let base: FileSystemDirectoryHandle
+  try {
+    base = await subpasta(raiz, [PASTA_VIBDOCS, 'rascunhos', usina])
+  } catch {
+    return out
+  }
+  for (const ano of (await listar(base)).pastas) {
+    const dAno = await base.getDirectoryHandle(ano)
+    for (const mes of (await listar(dAno)).pastas) {
+      try {
+        const arq = await (await (await dAno.getDirectoryHandle(mes)).getDirectoryHandle(sigla)).getFileHandle('relatorio.json')
+        out.push(JSON.parse(await (await arq.getFile()).text()) as Relatorio)
+      } catch {
+        /* mês sem esta área, ou arquivo ilegível/em sincronização */
+      }
+    }
+  }
+  return out
+}
+
+export async function relatoriosDaArea(raiz: FileSystemDirectoryHandle | undefined, usina: string, sigla: string): Promise<Relatorio[]> {
+  let pasta: Relatorio[] = []
+  if (raiz) {
+    const k = `${usina}|${sigla}`
+    if (!cacheArea.has(k)) cacheArea.set(k, daPastaArea(raiz, usina, sigla).catch((e) => (cacheArea.delete(k), Promise.reject(e))))
+    pasta = await cacheArea.get(k)!
+  }
+  const { entries } = await import('idb-keyval')
+  const prefixo = idb(`${usina}/`)
+  const locais = (await entries<string, Relatorio>())
+    .filter(([k, v]) => typeof k === 'string' && k.startsWith(prefixo) && k.endsWith(`/${sigla}`) && v && typeof v === 'object')
+    .map(([, v]) => v)
+  const porMes = new Map<string, Relatorio>()
+  for (const r of [...pasta, ...locais]) {
+    if (!r || !Array.isArray(r.equipamentos) || typeof r.mesReferencia !== 'string') continue
+    porMes.set(r.mesReferencia, maisRecente(porMes.get(r.mesReferencia), r)!)
+  }
+  return [...porMes.values()]
+}

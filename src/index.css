@@ -3278,3 +3278,68 @@ fieldset.somente-leitura {
   right: 4.6rem;
   z-index: 5;
 }
+
+/* ---------- Linha do tempo do equipamento (lote 3 da v3) ---------- */
+.tag-botao {
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+}
+.tag-botao:hover,
+.tag-botao:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linha-tempo-pontos {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.5rem;
+}
+.linha-tempo-pontos::before {
+  content: '';
+  position: absolute;
+  top: calc(0.25rem + 9px);
+  left: 0.5rem;
+  right: 0.5rem;
+  height: 2px;
+  background: var(--color-linha);
+}
+.linha-tempo-pontos li {
+  position: relative;
+  display: flex;
+  min-width: 9.5rem;
+  flex: 1 0 9.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+.linha-tempo-pontos .lt-ponto {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 3px solid var(--color-elevada, #fff);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+  margin-bottom: 0.35rem;
+}
+.linha-tempo-pontos li.atual .lt-ponto {
+  box-shadow: 0 0 0 2px var(--color-sinal);
+}
+.linha-tempo-pontos .lt-mes {
+  font-weight: 700;
+}
+.linha-tempo-pontos .lt-gut {
+  font-weight: 600;
+}
+.linha-tempo-pontos .lt-codigo {
+  font-size: 0.72rem;
+  color: var(--color-cinza);
+}
+.linha-tempo-pontos .lt-este {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-cinza);
+  padding: 0.2rem 0;
+}

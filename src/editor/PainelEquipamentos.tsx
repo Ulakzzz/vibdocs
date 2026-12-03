@@ -265,7 +265,9 @@ export function PainelEquipamentos({
                 data-local-eq={e.local}
               >
                 <td className="py-2 pr-2 pl-3 whitespace-nowrap">
-                  <span className="tag">{e.local}</span>
+                  <button type="button" className="tag tag-botao" title="Linha do tempo do equipamento" aria-label={`Linha do tempo de ${e.local}`} onClick={() => window.dispatchEvent(new CustomEvent('vibdocs:linha-do-tempo', { detail: e.local }))}>
+                    {e.local}
+                  </button>
                   {e.manual && <span className="ml-1.5 rounded-full bg-sinal px-1.5 text-[11px] font-semibold text-preto">manual</span>}
                   {cad?.[e.local]?.nota && (
                     <span className="nota-equip-icone" title={`Nota do equipamento: ${cad[e.local].nota}`} aria-label="Tem nota do equipamento">
