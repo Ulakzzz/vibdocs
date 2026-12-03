@@ -12,6 +12,7 @@ import * as pasta from '../src/lib/pasta'
 import * as sinais from '../src/lib/sinais'
 import * as painel from '../src/lib/painelUsina'
 import * as linha from '../src/lib/linhaDoTempo'
+import * as marcas from '../src/lib/marcas'
 
 let ok = 0
 const caso = (nome: string, f: () => void) => {
@@ -370,6 +371,26 @@ caso('linha do tempo: relatório sem forma é ignorado', () => {
   assert.deepEqual(p.map((x) => x.mesRef), ['2026-09'])
   const comNulo = relMes('2026-10', '3', { equipamentos: [null, { local: 'T-1', descricao: '', condicao: '3' }] as never, anomalias: { 'T-1': { eixos: 'x' } } as never })
   assert.deepEqual(linha.pontosDoEquipamento([comNulo], 'T-1').map((x) => x.condicao), ['3'])
+})
+
+const mk = (tipo: string, x1: number, y1: number, x2: number, y2: number, texto?: string) => ({ id: 'm', tipo, cor: 'vermelho', x1, y1, x2, y2, texto }) as never
+caso('marcas: forma da seta (linha + ponta)', () => {
+  const f = marcas.formaDaMarca(mk('seta', 0, 50, 100, 50), 1000, 500) as { tipo: string; linha: number[]; ponta: number[][]; traco: number }
+  assert.equal(f.tipo, 'seta')
+  assert.equal(f.traco, 6)
+  assert.deepEqual(f.ponta, [[1000, 250], [979, 238], [979, 262]])
+  assert.deepEqual(f.linha, [0, 250, 979, 250])
+  assert.equal((marcas.formaDaMarca(mk('seta', 0, 0, 10, 0), 100, 100) as { traco: number }).traco, 2) // mínimo 2 px
+})
+caso('marcas: retângulo e círculo normalizados', () => {
+  assert.deepEqual(marcas.formaDaMarca(mk('retangulo', 80, 60, 20, 10), 200, 100), { tipo: 'retangulo', x: 40, y: 10, l: 120, a: 50, traco: 2 })
+  assert.deepEqual(marcas.formaDaMarca(mk('circulo', 80, 60, 20, 10), 200, 100), { tipo: 'elipse', cx: 100, cy: 35, rx: 60, ry: 25, traco: 2 })
+  const t = marcas.formaDaMarca(mk('texto', 10, 20, 10, 20, 'folga'), 1000, 400) as { tipo: string; x: number; y: number; texto: string; tamanho: number }
+  assert.deepEqual([t.tipo, t.x, t.y, t.texto, t.tamanho], ['texto', 100, 80, 'folga', 45])
+})
+caso('marcas: coordenadas fora da imagem são limitadas', () => {
+  const m = marcas.limitarMarca(mk('texto', -5, 120, 101, 50, 'x'.repeat(60)))
+  assert.deepEqual([m.x1, m.y1, m.x2, m.y2, m.texto?.length], [0, 100, 100, 50, 40])
 })
 
 console.log(`${ok} casos ok${process.exitCode ? ' (com falhas)' : ''}`)

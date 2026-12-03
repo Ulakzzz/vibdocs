@@ -63,6 +63,8 @@ export interface ImagemRef {
   ajuste: 'conter' | 'preencher' // conter = imagem inteira; preencher = recorta para ocupar o espaço
   /** Posição no layout livre, em % da área de imagens da página (x, y, largura, altura). */
   livre?: { x: number; y: number; l: number; a: number }
+  /** Marcações (seta, círculo, retângulo, texto) por cima da imagem; a imagem guardada nunca muda. */
+  marcas?: import('./marcas').Marca[]
 }
 
 /** Área de imagens da página de anomalia (mm): largura útil da folha × altura reservada. */

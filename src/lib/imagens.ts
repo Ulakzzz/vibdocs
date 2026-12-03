@@ -1,6 +1,7 @@
 // Imagens do relatório: redimensionadas no navegador, guardadas no IndexedDB
 // e, quando há pasta conectada, gravadas junto do rascunho (imagens/{id}.jpg).
 import { get, set } from 'idb-keyval'
+import { desenharMarcas, type Marca } from './marcas'
 import { novoId } from './relatorio'
 
 const LADO_MAX = 1800
@@ -47,9 +48,9 @@ export async function urlImagem(id: string): Promise<string | undefined> {
   return u
 }
 
-/** Imagem dentro da sua caixa do relatório: fundo branco, margem de 1 mm, borda preta fina.
- *  Usada no Word (com e sem modelo) para ficar igual à prévia. Tamanho em mm. */
-export async function imagemNaCaixa(blob: Blob, lMm: number, aMm: number, ajuste: 'conter' | 'preencher'): Promise<Blob> {
+/** Imagem dentro da sua caixa do relatório: fundo branco, margem de 1 mm, borda preta fina, com as marcações
+ *  queimadas por cima (a imagem guardada não muda). Usada no Word (com e sem modelo) para ficar igual à prévia. Tamanho em mm. */
+export async function imagemNaCaixa(blob: Blob, lMm: number, aMm: number, ajuste: 'conter' | 'preencher', marcas?: Marca[]): Promise<Blob> {
   const pxMm = 200 / 25.4 // 200 dpi
   const c = document.createElement('canvas')
   c.width = Math.max(10, Math.round(lMm * pxMm))
@@ -68,6 +69,7 @@ export async function imagemNaCaixa(blob: Blob, lMm: number, aMm: number, ajuste
   g.rect(area.x, area.y, area.l, area.a)
   g.clip()
   g.drawImage(bmp, area.x + (area.l - l) / 2, area.y + (area.a - a) / 2, l, a)
+  desenharMarcas(g, marcas, bmp.width, bmp.height, area.x + (area.l - l) / 2, area.y + (area.a - a) / 2, l, a)
   g.restore()
   bmp.close()
   const borda = Math.max(1, Math.round(0.26 * pxMm)) // ~0,75 pt

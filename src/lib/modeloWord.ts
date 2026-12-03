@@ -470,7 +470,7 @@ async function preencherAnomalia(pk: Pacote, doc: Document, bloco: Element[], r:
     const pos = posicaoLivre(img, imgs)
     // a caixa inteira (borda + margem + imagem) vira uma figura só, do tamanho da caixa na prévia
     const caixa = { l: (pos.l / 100) * W, a: (pos.a / 100) * H }
-    const desenho = await imagemNaCaixa(blob, caixa.l / 36000, caixa.a / 36000, img.ajuste)
+    const desenho = await imagemNaCaixa(blob, caixa.l / 36000, caixa.a / 36000, img.ajuste, img.marcas)
     const rid = await pk.imagem('word/document.xml', await desenho.arrayBuffer(), 'jpeg')
     const x = (pos.x / 100) * W
     const y = TOPO + (pos.y / 100) * H

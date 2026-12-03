@@ -273,7 +273,7 @@ async function imagens(r: Relatorio, local: string): Promise<Paragraph> {
     const pos = posicaoLivre(img, imgs)
     // caixa inteira (borda + margem + imagem) numa figura só, do tamanho da caixa da prévia
     const cx = { l: (pos.l / 100) * W, a: (pos.a / 100) * H }
-    const desenho = await imagemNaCaixa(blob, (cx.l * 25.4) / 96, (cx.a * 25.4) / 96, img.ajuste)
+    const desenho = await imagemNaCaixa(blob, (cx.l * 25.4) / 96, (cx.a * 25.4) / 96, img.ajuste, img.marcas)
     runs.push(
       new ImageRun({
         type: 'jpg',
