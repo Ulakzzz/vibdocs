@@ -1296,6 +1296,7 @@ export default function App() {
               avulso={(u) => novoAvulso(u)}
               admin={usuario?.papel === 'admin'}
               presenca={sinais.outros}
+              demo={naDemo}
             />
           </main>
         ) : (
